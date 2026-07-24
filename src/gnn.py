@@ -124,6 +124,17 @@ class Model:
         hits10 = (ranks <= 10).float().mean().item()
         return mrr, hits1, hits5, hits10
 
+    def get_embeddings(self):
+        self.model.eval()
+        with torch.no_grad():
+            _, _, h = self.model(
+                self.g_train,
+                self.g_train,
+                self.node_features,
+                self.etype2pred,
+            )
+        return h
+
 
 def split_train_test(g, etype, split=0.8):
     """Helper function to create train and test graphs"""
