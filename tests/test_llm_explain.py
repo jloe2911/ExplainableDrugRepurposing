@@ -7,6 +7,7 @@ from src.llm_explain import (
     evidence_from_imp_node_dict,
     JUDGE_SCHEMA,
     JUDGE_SCORE_RUBRIC,
+    build_explanation_prompt,
     build_judge_prompt,
     select_notebook_metapath_edges,
 )
@@ -59,6 +60,22 @@ class JudgeRubricTests(unittest.TestCase):
                 self.assertIn(f"{score}: {anchor}", prompt)
         self.assertIn("omitted high-importance evidence", prompt)
         self.assertIn("irrelevant content", prompt)
+
+    def test_legacy_additional_kg_edges_are_excluded_from_prompts(self):
+        evidence = {
+            "explanatory_edges": [{"relation": "selected"}],
+            "additional_kg_edges": [{"relation": "supplementary"}],
+        }
+
+        explanation_prompt = build_explanation_prompt(evidence)
+        judge_prompt = build_judge_prompt(evidence, "Example explanation.")
+
+        self.assertIn("selected", explanation_prompt)
+        self.assertIn("selected", judge_prompt)
+        self.assertNotIn("additional_kg_edges", explanation_prompt)
+        self.assertNotIn("additional_kg_edges", judge_prompt)
+        self.assertNotIn("supplementary", explanation_prompt)
+        self.assertNotIn("supplementary", judge_prompt)
 
     def test_dry_run_judgement_matches_strict_schema_fields(self):
         client = DryRunClient()
@@ -181,7 +198,7 @@ class VocabularyEnrichedEvidenceTests(unittest.TestCase):
             enriched["relation_glossary"],
         )
 
-    def test_additional_kg_edges_only_connect_explanatory_nodes(self):
+    def test_additional_kg_edges_are_excluded_from_evidence(self):
         evidence = {
             "target_prediction": self.target,
             "important_nodes": [
@@ -209,10 +226,10 @@ class VocabularyEnrichedEvidenceTests(unittest.TestCase):
         enriched = attach_induced_subgraph_edges(evidence, rows)
 
         self.assertEqual(len(enriched["explanatory_edges"]), 4)
-        self.assertEqual(len(enriched["additional_kg_edges"]), 1)
-        self.assertEqual(
-            enriched["additional_kg_edges"][0]["relation"],
+        self.assertNotIn("additional_kg_edges", enriched)
+        self.assertNotIn(
             "interacts",
+            {edge["relation"] for edge in enriched["important_edges"]},
         )
 
     def test_notebook_metapath_requires_binding_association_and_pathway(self):

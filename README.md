@@ -117,12 +117,10 @@ Use `--max-predictions N` to limit the number of target edges.
 
 1. Resolve internal attribution indices through `node_mapping.json`.
 2. Apply the DrugBank, MeSH, Hetionet, NCBI Gene, and relation vocabularies.
-3. Recover real DRKG edges induced by the influential nodes, excluding the
-   target `treats` edge to avoid circular evidence.
-4. Draw relations forming the selected explanatory subgraph as solid lines.
-5. Overlay additional KG relations between nodes already displayed in the
-   explanatory subgraph as dashed lines.
-6. Write labeled PNG files under
+3. Recover the selected explanatory DRKG edges among the influential nodes,
+   excluding the target `treats` edge to avoid circular evidence.
+4. Draw only the relations forming the selected explanatory subgraph.
+5. Write labeled PNG files under
    `Output/Explainability/Alzheimer_seed0/Plots/`.
 
 Existing plots are reused unless `--rerun plot` is used.
@@ -131,9 +129,9 @@ Existing plots are reused unless `--rerun plot` is used.
 
 1. Map the influential internal node indices to canonical DRKG identifiers and
    human-readable vocabulary names.
-2. Supply the target prediction, attributed nodes, relation glossary, and
-   induced DRKG subgraph edges. These edges are relational context ranked by
-   endpoint attribution, not edge attributions.
+2. Supply the target prediction, attributed nodes, relation glossary, and only
+   the selected explanatory-subgraph edges. These edges are selected using
+   attributed endpoints but are not themselves edge attributions.
 3. Ask the explainer LLM for a cautious natural-language explanation grounded
    only in the supplied named entities and explicit relations.
 4. Ask the judge LLM to apply explicit 1–5 scoring anchors for overall quality,

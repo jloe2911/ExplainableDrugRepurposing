@@ -24,6 +24,13 @@ NODE_COLORS = {
     "Cellular Component": "#FFAB91",
 }
 
+RELATION_COLORS = {
+    "binding": "#3B6FB6",
+    "association": "#C65D3A",
+    "participation": "#2A9D8F",
+    "other": "#555555",
+}
+
 
 def get_drug_disease_names(
     compound_id,
@@ -86,13 +93,63 @@ def _target_path_layout(graph, source, destination, seed):
     return positions
 
 
+def _type_column_layout(graph, target_nodes, node_ranks):
+    """Place entity types in columns and align metapath ranks across rows."""
+    column_x = {
+        "Compound": -3.0,
+        "Gene": -1.0,
+        "Pathway": 1.0,
+        "Disease": 3.0,
+    }
+    grouped_nodes = {}
+    for node in graph.nodes:
+        grouped_nodes.setdefault(_node_type(node), []).append(node)
+
+    def ranked_slot(rank):
+        magnitude = (rank + 1) // 2
+        return (1 if rank % 2 else -1) * magnitude * 1.45
+
+    positions = {}
+    for column_index, node_type in enumerate(sorted(grouped_nodes)):
+        nodes = sorted(
+            grouped_nodes[node_type],
+            key=lambda node: (
+                node not in target_nodes,
+                node_ranks.get(node, float("inf")),
+                str(node),
+            ),
+        )
+        x = column_x.get(node_type, 4.5 + column_index)
+        used_slots = set()
+        for index, node in enumerate(nodes):
+            if node in target_nodes:
+                slot = 0.0
+            elif node in node_ranks:
+                slot = ranked_slot(int(node_ranks[node]))
+            else:
+                slot = ranked_slot(index + 1)
+            while slot in used_slots:
+                slot += 1.45
+            used_slots.add(slot)
+            positions[node] = (x, slot)
+    return positions
+
+
+def _relation_class(relation_name):
+    normalized = relation_name.casefold()
+    for relation_class in ("binding", "association", "participation"):
+        if relation_class in normalized:
+            return relation_class
+    return "other"
+
+
 def plot_explanation_evidence(
     evidence: Mapping[str, Any],
     output_path: Path,
     max_edges: int = 35,
     seed: int = 0,
 ) -> None:
-    """Plot explanatory paths and additional relations among their displayed nodes."""
+    """Plot only the selected explanatory subgraph."""
     output_path = Path(output_path)
     explanatory_edges = list(
         evidence.get("explanatory_edges")
@@ -105,28 +162,6 @@ def plot_explanation_evidence(
 
     if not explanatory_edges:
         explanatory_edges = list(evidence.get("important_edges", []))[:max_edges]
-
-    explanatory_nodes = {
-        identifier
-        for edge in explanatory_edges
-        for identifier in (
-            str(edge["source_identifier"]),
-            str(edge["destination_identifier"]),
-        )
-    }
-    additional_candidates = list(evidence.get("additional_kg_edges", []))
-    if not additional_candidates:
-        additional_candidates = [
-            edge
-            for edge in evidence.get("important_edges", [])
-            if not edge.get("connects_target_path")
-        ]
-    additional_edges = [
-        edge
-        for edge in additional_candidates
-        if str(edge["source_identifier"]) in explanatory_nodes
-        and str(edge["destination_identifier"]) in explanatory_nodes
-    ][: max(0, max_edges - len(explanatory_edges))]
 
     target = evidence.get("target_prediction", {})
     target_nodes = {
@@ -145,7 +180,7 @@ def plot_explanation_evidence(
         identifier = target.get(role)
         if identifier:
             node_names[str(identifier)] = str(target.get(f"{role}_name") or identifier)
-    for edge in explanatory_edges + additional_edges:
+    for edge in explanatory_edges:
         node_names[str(edge["source_identifier"])] = str(
             edge.get("source_name") or edge["source_identifier"]
         )
@@ -153,45 +188,22 @@ def plot_explanation_evidence(
             edge.get("destination_name") or edge["destination_identifier"]
         )
 
-    relation_names_by_class = {"explanatory": {}, "additional": {}}
-    for edge_class, class_edges in (
-        ("explanatory", explanatory_edges),
-        ("additional", additional_edges),
-    ):
-        for edge in class_edges:
-            source = str(edge["source_identifier"])
-            destination = str(edge["destination_identifier"])
-            relation_name = _relation_plot_label(
-                str(edge.get("relation_name") or edge["relation"])
-            )
-            graph.add_edge(source, destination, relation_name=relation_name)
-            pair = (source, destination)
-            relation_names_by_class[edge_class].setdefault(pair, [])
-            if relation_name not in relation_names_by_class[edge_class][pair]:
-                relation_names_by_class[edge_class][pair].append(relation_name)
+    for edge in explanatory_edges:
+        source = str(edge["source_identifier"])
+        destination = str(edge["destination_identifier"])
+        relation_name = _relation_plot_label(
+            str(edge.get("relation_name") or edge["relation"])
+        )
+        graph.add_edge(source, destination, relation_name=relation_name)
 
-    def compact_edge_labels(relation_names):
-        return {
-            pair: (
-                labels[0] if len(labels) == 1 else f"{labels[0]} (+{len(labels) - 1})"
-            )
-            for pair, labels in relation_names.items()
-        }
-
-    explanatory_labels = compact_edge_labels(relation_names_by_class["explanatory"])
-    additional_labels = compact_edge_labels(relation_names_by_class["additional"])
-
-    def edge_pairs(class_edges):
-        return [
-            (
-                str(edge["source_identifier"]),
-                str(edge["destination_identifier"]),
-            )
-            for edge in class_edges
-        ]
-
-    explanatory_pairs = edge_pairs(explanatory_edges)
-    additional_pairs = edge_pairs(additional_edges)
+    relation_edge_pairs = {}
+    for edge in explanatory_edges:
+        pair = (
+            str(edge["source_identifier"]),
+            str(edge["destination_identifier"]),
+        )
+        relation_name = str(edge.get("relation_name") or edge["relation"])
+        relation_edge_pairs.setdefault(_relation_class(relation_name), []).append(pair)
 
     if not graph:
         graph.add_nodes_from(target_nodes)
@@ -207,12 +219,18 @@ def plot_explanation_evidence(
     target_source = target.get("source")
     target_destination = target.get("destination")
     if any("metapath_gene" in edge for edge in explanatory_edges):
-        positions = nx.fruchterman_reingold_layout(
-            graph,
-            k=2.5,
-            seed=seed,
-            iterations=200,
-        )
+        node_ranks = {}
+        for edge in explanatory_edges:
+            rank = edge.get("metapath_gene_rank")
+            if rank is None:
+                continue
+            for node in (
+                str(edge["source_identifier"]),
+                str(edge["destination_identifier"]),
+            ):
+                if node not in target_nodes:
+                    node_ranks[node] = min(node_ranks.get(node, rank), rank)
+        positions = _type_column_layout(graph, target_nodes, node_ranks)
     else:
         positions = _target_path_layout(
             graph,
@@ -236,90 +254,77 @@ def plot_explanation_evidence(
             ax=axis,
         )
 
-    nx.draw_networkx_edges(
-        graph,
-        positions,
-        edgelist=explanatory_pairs,
-        arrows=True,
-        arrowsize=16,
-        width=1.5,
-        alpha=0.8,
-        style="solid",
-        connectionstyle="arc3,rad=0.04",
-        ax=axis,
-    )
-    if additional_pairs:
+    for relation_class, edge_pairs in relation_edge_pairs.items():
         nx.draw_networkx_edges(
             graph,
             positions,
-            edgelist=additional_pairs,
+            edgelist=edge_pairs,
             arrows=True,
             arrowsize=16,
-            width=1.2,
-            alpha=0.7,
-            style="dashed",
-            edge_color="#555555",
-            connectionstyle="arc3,rad=-0.10",
+            width=1.7,
+            alpha=0.85,
+            edge_color=RELATION_COLORS[relation_class],
+            style="solid",
+            connectionstyle="arc3,rad=0.04",
             ax=axis,
         )
+    plot_labels = {node: _plot_label(node, node_names) for node in graph.nodes}
+    centered_labels = {
+        node: label for node, label in plot_labels.items() if len(label) <= 10
+    }
     nx.draw_networkx_labels(
         graph,
         positions,
-        labels={node: _plot_label(node, node_names) for node in graph.nodes},
+        labels=centered_labels,
         font_size=8,
         ax=axis,
     )
-    if explanatory_labels:
-        nx.draw_networkx_edge_labels(
-            graph,
-            positions,
-            edge_labels=explanatory_labels,
-            font_size=6,
-            rotate=False,
-            label_pos=0.48,
-            ax=axis,
+    for node, label in plot_labels.items():
+        if node in centered_labels:
+            continue
+        axis.annotate(
+            label,
+            xy=positions[node],
+            xytext=(0, 14),
+            textcoords="offset points",
+            ha="center",
+            va="bottom",
+            fontsize=7,
+            bbox={
+                "boxstyle": "round,pad=0.15",
+                "facecolor": "white",
+                "edgecolor": "none",
+                "alpha": 0.85,
+            },
         )
-    if additional_labels:
-        nx.draw_networkx_edge_labels(
-            graph,
-            positions,
-            edge_labels=additional_labels,
-            font_size=6,
-            font_color="#444444",
-            rotate=False,
-            label_pos=0.62,
-            ax=axis,
-        )
-
     legend_types = ("Compound", "Disease", "Gene", "Pathway")
     handles = [
         mpatches.Patch(color=NODE_COLORS.get(node_type, "#D3D3D3"), label=node_type)
         for node_type in legend_types
     ]
-    handles.append(
+    relation_labels = {
+        "binding": "Binding",
+        "association": "Association",
+        "participation": "Participation",
+        "other": "Other relation",
+    }
+    handles.extend(
         Line2D(
             [0],
             [0],
-            color="#000000",
-            linewidth=1.5,
+            color=RELATION_COLORS[relation_class],
+            linewidth=1.7,
             linestyle="-",
-            label="Explanatory Subgraph",
+            label=relation_labels[relation_class],
         )
-    )
-    handles.append(
-        Line2D(
-            [0],
-            [0],
-            color="#555555",
-            linewidth=1.5,
-            linestyle="--",
-            label="Relations from KG (dashed lines)",
-        )
+        for relation_class in relation_edge_pairs
     )
     if handles:
-        axis.legend(
+        figure.legend(
             handles=handles,
-            loc="upper left",
+            loc="lower center",
+            bbox_to_anchor=(0.5, 0.04),
+            ncol=len(handles),
             frameon=False,
             prop={"size": 8, "weight": "bold"},
         )
@@ -334,19 +339,20 @@ def plot_explanation_evidence(
         f"Explanatory Subgraph\n{source_name} → {destination_name}",
         fontsize=13,
         fontweight="bold",
-        y=0.98,
+        y=0.94,
     )
     figure.text(
         0.5,
-        0.015,
-        "Solid lines form the explanatory subgraph; dashed lines show additional "
-        "knowledge-graph relations among its nodes. Neither is an edge-attribution score.",
+        0.012,
+        "Edges form the selected explanatory subgraph and are selected using "
+        "attributed endpoints; they are not edge-attribution scores.",
         ha="center",
         va="bottom",
         fontsize=8,
     )
     axis.axis("off")
-    figure.tight_layout(rect=(0.0, 0.045, 1.0, 0.93))
+    axis.margins(x=0.12, y=0.18)
+    figure.tight_layout(rect=(0.02, 0.10, 0.98, 0.90))
     output_path.parent.mkdir(parents=True, exist_ok=True)
     figure.savefig(output_path, dpi=220)
     plt.close(figure)

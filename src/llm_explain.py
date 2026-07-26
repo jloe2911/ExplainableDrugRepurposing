@@ -472,10 +472,11 @@ def attach_induced_subgraph_edges(
     max_edges: int = 100,
     selected_explanatory_edges: Optional[Sequence[Mapping[str, Any]]] = None,
 ) -> Dict[str, Any]:
-    """Attach real DRKG edges induced by the influential nodes.
+    """Attach selected explanatory DRKG edges among the influential nodes.
 
-    These edges provide relational context but are not themselves edge attributions.
-    The target prediction edge is excluded to prevent circular evidence.
+    The edges reproduce the configured explanatory-subgraph selection and are not
+    themselves edge attributions. Other KG edges induced by the displayed nodes are
+    deliberately excluded, as is the target prediction edge.
     """
     names = entity_names or {}
     relations = relation_metadata or {}
@@ -596,57 +597,11 @@ def attach_induced_subgraph_edges(
                     resolved[field] = selected_edge[field]
             resolved_explanatory_edges.append(resolved)
 
-    explanatory_nodes = {
-        identifier
-        for edge in resolved_explanatory_edges
-        for identifier in (
-            edge["source_identifier"],
-            edge["destination_identifier"],
-        )
-    }
-    explanatory_keys = {
-        (
-            edge["source_identifier"],
-            edge["relation"],
-            edge["destination_identifier"],
-        )
-        for edge in resolved_explanatory_edges
-    }
-    additional_kg_edges = [
-        edge
-        for edge in candidates
-        if (
-            edge["source_identifier"],
-            edge["relation"],
-            edge["destination_identifier"],
-        )
-        not in explanatory_keys
-        and edge["source_identifier"] != edge["destination_identifier"]
-        and edge["source_identifier"] in explanatory_nodes
-        and edge["destination_identifier"] in explanatory_nodes
-    ]
-    ordered_edges = resolved_explanatory_edges + additional_kg_edges + candidates
-    selected_edges = []
-    selected_keys = set()
-    for edge in ordered_edges:
-        edge_key = (
-            edge["source_identifier"],
-            edge["relation"],
-            edge["destination_identifier"],
-        )
-        if edge_key in selected_keys:
-            continue
-        selected_keys.add(edge_key)
-        selected_edges.append(edge)
-        if len(selected_edges) >= max_edges:
-            break
+    selected_edges = resolved_explanatory_edges[:max_edges]
     enriched["important_edges"] = selected_edges
-    enriched["explanatory_edges"] = resolved_explanatory_edges[:max_edges]
-    enriched["additional_kg_edges"] = additional_kg_edges[:max_edges]
-    displayed_evidence_edges = (
-        selected_edges + enriched["explanatory_edges"] + enriched["additional_kg_edges"]
-    )
-    selected_relations = {edge["relation"] for edge in displayed_evidence_edges}
+    enriched["explanatory_edges"] = selected_edges
+    enriched.pop("additional_kg_edges", None)
+    selected_relations = {edge["relation"] for edge in selected_edges}
     enriched["relation_glossary"] = {
         relation: dict(relations[relation])
         for relation in sorted(selected_relations)
@@ -654,15 +609,11 @@ def attach_induced_subgraph_edges(
     }
     notes = list(evidence.get("notes", []))
     notes.append(
-        "Important edges are real DRKG edges induced by the influential nodes and "
-        "ranked by mean endpoint attribution. They provide subgraph context but are "
-        "not edge-attribution scores. The target prediction edge is excluded."
-    )
-    notes.append(
         "Explanatory edges reproduce the original PlotSubgraph notebook logic: the "
         "top attributed eligible genes contribute their highest-ranked compound "
-        "binding, disease association, and pathway participation edges. Additional "
-        "KG edges relate nodes already present in that explanatory subgraph."
+        "binding, disease association, and pathway participation edges. They are "
+        "ranked using attributed endpoints but are not edge-attribution scores. "
+        "Other KG relations and the target prediction edge are excluded."
     )
     enriched["notes"] = notes
     return enriched
@@ -741,6 +692,9 @@ def evidence_from_dgl_subgraph(
 
 
 def build_explanation_prompt(evidence: Mapping[str, Any]) -> str:
+    prompt_evidence = {
+        key: value for key, value in evidence.items() if key != "additional_kg_edges"
+    }
     return (
         "Write a concise human-readable explanation of this drug repurposing "
         "prediction. Use the supplied human-readable entity and relation names, "
@@ -750,11 +704,14 @@ def build_explanation_prompt(evidence: Mapping[str, Any]) -> str:
         "identifier or treat endpoint-ranked edges as edge attributions. End with a "
         "clear uncertainty and external-validation statement.\n\n"
         "Graph evidence:\n"
-        f"{json.dumps(evidence, indent=2, sort_keys=True)}"
+        f"{json.dumps(prompt_evidence, indent=2, sort_keys=True)}"
     )
 
 
 def build_judge_prompt(evidence: Mapping[str, Any], explanation: str) -> str:
+    prompt_evidence = {
+        key: value for key, value in evidence.items() if key != "additional_kg_edges"
+    }
     return (
         "Evaluate the explanation against the graph evidence. Penalize unsupported "
         "biomedical claims, missing uncertainty, vague references to evidence, omitted "
@@ -764,7 +721,7 @@ def build_judge_prompt(evidence: Mapping[str, Any], explanation: str) -> str:
         "Scoring rubric:\n"
         f"{format_judge_rubric()}\n\n"
         "Graph evidence:\n"
-        f"{json.dumps(evidence, indent=2, sort_keys=True)}\n\n"
+        f"{json.dumps(prompt_evidence, indent=2, sort_keys=True)}\n\n"
         "Explanation to judge:\n"
         f"{explanation}"
     )
