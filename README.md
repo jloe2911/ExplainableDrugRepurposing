@@ -144,6 +144,20 @@ Existing LLM results are reused unless `--rerun llm` is used. Live calls load
 `OPENAI_API_KEY` from `.env`; `--dry-run` validates the stage without an API
 call.
 
+To keep the saved explanations unchanged and rerun only their judgements with
+an independent model through OpenRouter, set `OPENROUTER_API_KEY` in `.env` and
+run:
+
+```powershell
+python run_workflow.py --stages llm --judge-only `
+  --judge-provider openrouter `
+  --judge-model anthropic/claude-sonnet-5 `
+  --prediction-indices 2 3
+```
+
+OpenRouter judge requests enforce zero-data retention, deny data collection,
+and require an endpoint that supports the structured judgement schema.
+
 Use distinct models for generation and judging:
 
 ```powershell

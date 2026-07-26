@@ -2,6 +2,8 @@ import json
 import unittest
 
 from src.llm_explain import (
+    _openrouter_compatible_schema,
+    _validate_judgement,
     attach_induced_subgraph_edges,
     DryRunClient,
     evidence_from_imp_node_dict,
@@ -9,6 +11,7 @@ from src.llm_explain import (
     JUDGE_SCORE_RUBRIC,
     build_explanation_prompt,
     build_judge_prompt,
+    rejudge_result,
     select_notebook_metapath_edges,
 )
 
@@ -77,6 +80,15 @@ class JudgeRubricTests(unittest.TestCase):
         self.assertNotIn("supplementary", explanation_prompt)
         self.assertNotIn("supplementary", judge_prompt)
 
+    def test_explanation_prompt_requires_narrative_prose(self):
+        prompt = build_explanation_prompt({"target_prediction": {}})
+
+        self.assertIn("one or two prose paragraphs", prompt)
+        self.assertIn("120–180 words", prompt)
+        self.assertIn("Do not use headings, bullet points, numbered lists", prompt)
+        self.assertIn("symbolic arrow notation", prompt)
+        self.assertIn("contextual metapaths involving other compounds", prompt)
+
     def test_dry_run_judgement_matches_strict_schema_fields(self):
         client = DryRunClient()
         judgement = json.loads(client.complete("", "", response_schema=JUDGE_SCHEMA))
@@ -85,6 +97,39 @@ class JudgeRubricTests(unittest.TestCase):
             EXPECTED_SCORE_FIELDS, EXPECTED_SCORE_FIELDS.intersection(judgement)
         )
         self.assertEqual(set(JUDGE_SCHEMA["schema"]["required"]), set(judgement))
+
+    def test_rejudge_preserves_saved_explanation_and_evidence(self):
+        existing = {
+            "explanation": "Original Luna explanation.",
+            "judgement": {"overall_score": 1},
+            "evidence": {"target_prediction": {"source_name": "Drug"}},
+            "explainer_model": "gpt-5.6-luna",
+            "judge_model": "gpt-5.6-terra",
+        }
+        judge = DryRunClient("anthropic/claude-sonnet-5")
+
+        updated = rejudge_result(existing, judge)
+
+        self.assertEqual(updated.explanation, existing["explanation"])
+        self.assertEqual(updated.evidence, existing["evidence"])
+        self.assertEqual(updated.explainer_model, "gpt-5.6-luna")
+        self.assertEqual(updated.judge_model, "anthropic/claude-sonnet-5")
+        self.assertNotEqual(updated.judgement, existing["judgement"])
+
+    def test_openrouter_schema_removes_unsupported_numeric_bounds(self):
+        schema = _openrouter_compatible_schema(JUDGE_SCHEMA["schema"])
+
+        for field in EXPECTED_SCORE_FIELDS:
+            self.assertNotIn("minimum", schema["properties"][field])
+            self.assertNotIn("maximum", schema["properties"][field])
+            self.assertEqual(schema["properties"][field]["type"], "integer")
+
+    def test_local_judgement_validation_rejects_out_of_range_score(self):
+        judgement = json.loads(DryRunClient().complete("", "", JUDGE_SCHEMA))
+        judgement["faithfulness_score"] = 6
+
+        with self.assertRaisesRegex(ValueError, "faithfulness_score"):
+            _validate_judgement(judgement)
 
 
 class VocabularyEnrichedEvidenceTests(unittest.TestCase):

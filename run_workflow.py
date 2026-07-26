@@ -93,8 +93,25 @@ def parse_args():
         type=int,
         help="Only explain/judge the first N target edges; default processes all.",
     )
+    parser.add_argument(
+        "--prediction-indices",
+        nargs="+",
+        type=int,
+        help="Only process these zero-based prediction artifact indices.",
+    )
     parser.add_argument("--explainer-model", default="gpt-4o-mini")
     parser.add_argument("--judge-model", default="gpt-4o-mini")
+    parser.add_argument(
+        "--judge-provider",
+        choices=("openai", "openrouter"),
+        default="openai",
+        help="API provider used for judging (default: openai).",
+    )
+    parser.add_argument(
+        "--judge-only",
+        action="store_true",
+        help="Rejudge saved LLM outputs without regenerating their explanations.",
+    )
     parser.add_argument(
         "--dry-run",
         action="store_true",
@@ -183,6 +200,26 @@ def expected_explanation_files(args):
 def artifact_index(path):
     match = re.search(r"imp_node_dict_(\d+)_", path.name)
     return int(match.group(1)) if match else sys.maxsize
+
+
+def selected_judge_outputs(args):
+    pattern = f"imp_node_dict_*_{args.explanation_method}.json"
+    outputs = sorted(args.llm_output_dir.glob(pattern), key=artifact_index)
+    if args.prediction_indices is not None:
+        requested = set(args.prediction_indices)
+        outputs = [path for path in outputs if artifact_index(path) in requested]
+        found = {artifact_index(path) for path in outputs}
+        missing = sorted(requested - found)
+        if missing:
+            raise FileNotFoundError(
+                "No saved LLM result found for prediction index/indices: "
+                + ", ".join(map(str, missing))
+            )
+    elif args.max_predictions is not None:
+        outputs = outputs[: args.max_predictions]
+    if not outputs:
+        raise FileNotFoundError(f"No saved LLM results found in {args.llm_output_dir}")
+    return outputs
 
 
 def run_explanations(args):
@@ -433,11 +470,43 @@ def run_llm(args, prepared_evidence):
     from src.llm_explain import (
         DryRunClient,
         OpenAIResponsesClient,
+        OpenRouterChatClient,
         explain_and_judge,
+        load_json,
+        rejudge_result,
         save_result,
     )
 
     args.llm_output_dir.mkdir(parents=True, exist_ok=True)
+    if args.judge_only:
+        if args.dry_run:
+            judge = DryRunClient(args.judge_model)
+        elif args.judge_provider == "openrouter":
+            if not os.getenv("OPENROUTER_API_KEY"):
+                raise RuntimeError(
+                    "OPENROUTER_API_KEY is required for an OpenRouter judge."
+                )
+            judge = OpenRouterChatClient(args.judge_model)
+        else:
+            if not os.getenv("OPENAI_API_KEY"):
+                raise RuntimeError("OPENAI_API_KEY is required for an OpenAI judge.")
+            judge = OpenAIResponsesClient(args.judge_model)
+
+        updated_results = []
+        for artifact, _ in prepared_evidence:
+            output = args.llm_output_dir / artifact.name
+            if not output.exists():
+                raise FileNotFoundError(
+                    f"Judge-only mode requires an existing LLM result: {output}"
+                )
+            updated_results.append((output, rejudge_result(load_json(output), judge)))
+            print(f"[judge] Evaluated {output}")
+        for output, result in updated_results:
+            save_result(result, output)
+            print(f"[judge] Wrote {output}")
+        print(f"[judge] Regenerated {len(updated_results)} judgement(s).")
+        return
+
     if args.dry_run:
         explainer = DryRunClient(args.explainer_model)
         judge = DryRunClient(args.judge_model)
@@ -470,8 +539,10 @@ def main():
     if "explain" in args.stages:
         run_explanations(args)
     prepared_evidence = None
-    if "plot" in args.stages or "llm" in args.stages:
+    if "plot" in args.stages or ("llm" in args.stages and not args.judge_only):
         prepared_evidence = prepare_explanation_evidence(args)
+    elif "llm" in args.stages and args.judge_only:
+        prepared_evidence = [(output, None) for output in selected_judge_outputs(args)]
     if "plot" in args.stages:
         run_plots(args, prepared_evidence)
     if "llm" in args.stages:

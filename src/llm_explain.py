@@ -238,6 +238,87 @@ class OpenAIResponsesClient:
         return response.output_text
 
 
+class OpenRouterChatClient:
+    """OpenRouter client using its OpenAI-compatible Chat Completions API."""
+
+    def __init__(self, model: str, api_key: Optional[str] = None):
+        try:
+            from openai import APIStatusError, AuthenticationError, OpenAI
+        except ImportError as exc:
+            raise RuntimeError(
+                "The OpenAI Python package is required. Install project dependencies "
+                "with `python -m pip install -r requirements.txt`."
+            ) from exc
+
+        self.model = model
+        self.api_status_error = APIStatusError
+        self.authentication_error = AuthenticationError
+        self.client = OpenAI(
+            base_url="https://openrouter.ai/api/v1",
+            api_key=api_key or os.getenv("OPENROUTER_API_KEY"),
+        )
+
+    def complete(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        response_schema: Optional[Mapping[str, Any]] = None,
+    ) -> str:
+        kwargs: Dict[str, Any] = {
+            "model": self.model,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            "extra_body": {
+                "provider": {
+                    "zdr": True,
+                    "data_collection": "deny",
+                    "require_parameters": response_schema is not None,
+                }
+            },
+        }
+        if response_schema is not None:
+            kwargs["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": response_schema["name"],
+                    "strict": response_schema.get("strict", True),
+                    "schema": _openrouter_compatible_schema(response_schema["schema"]),
+                },
+            }
+
+        try:
+            response = self.client.chat.completions.create(**kwargs)
+        except self.authentication_error as exc:
+            raise RuntimeError(
+                "OpenRouter rejected OPENROUTER_API_KEY. Replace it in .env with an "
+                "active key, then rerun the judge-only stage."
+            ) from exc
+        except self.api_status_error as exc:
+            raise RuntimeError(
+                f"OpenRouter judge request failed with HTTP {exc.status_code}: "
+                f"{exc.message}"
+            ) from exc
+        content = response.choices[0].message.content
+        if not isinstance(content, str) or not content.strip():
+            raise RuntimeError("OpenRouter returned an empty judge response.")
+        return content
+
+
+def _openrouter_compatible_schema(value: Any) -> Any:
+    """Remove numeric bounds unsupported by Anthropic structured outputs."""
+    if isinstance(value, Mapping):
+        return {
+            key: _openrouter_compatible_schema(item)
+            for key, item in value.items()
+            if key not in {"minimum", "maximum"}
+        }
+    if isinstance(value, list):
+        return [_openrouter_compatible_schema(item) for item in value]
+    return value
+
+
 class DryRunClient:
     """Deterministic client for testing prompt construction without API calls."""
 
@@ -303,6 +384,40 @@ def save_result(result: LLMExplanationResult, path: Path) -> None:
             file,
             indent=2,
         )
+
+
+def rejudge_result(
+    existing_result: Mapping[str, Any],
+    judge_client: Any,
+    judge_system_prompt: str = DEFAULT_JUDGE_SYSTEM_PROMPT,
+) -> LLMExplanationResult:
+    """Re-evaluate a saved explanation without regenerating its text or evidence."""
+    explanation = str(existing_result["explanation"])
+    evidence = dict(existing_result["evidence"])
+    judgement = json.loads(
+        judge_client.complete(
+            judge_system_prompt,
+            build_judge_prompt(evidence, explanation),
+            response_schema=JUDGE_SCHEMA,
+        )
+    )
+    _validate_judgement(judgement)
+    return LLMExplanationResult(
+        explanation=explanation,
+        judgement=judgement,
+        evidence=evidence,
+        explainer_model=str(existing_result["explainer_model"]),
+        judge_model=judge_client.model,
+    )
+
+
+def _validate_judgement(judgement: Mapping[str, Any]) -> None:
+    for field in JUDGE_SCORE_RUBRIC:
+        score = judgement.get(field)
+        if isinstance(score, bool) or not isinstance(score, int) or not 1 <= score <= 5:
+            raise ValueError(
+                f"Judge returned invalid {field}: expected an integer from 1 to 5."
+            )
 
 
 def evidence_from_imp_node_dict(
@@ -696,13 +811,18 @@ def build_explanation_prompt(evidence: Mapping[str, Any]) -> str:
         key: value for key, value in evidence.items() if key != "additional_kg_edges"
     }
     return (
-        "Write a concise human-readable explanation of this drug repurposing "
-        "prediction. Use the supplied human-readable entity and relation names, "
-        "mention the candidate drug and disease, and describe only explicit edges "
-        "or paths present in the evidence. Prioritize the strongest attributed nodes "
-        "and their relational context. Never infer the meaning of an unresolved "
-        "identifier or treat endpoint-ranked edges as edge attributions. End with a "
-        "clear uncertainty and external-validation statement.\n\n"
+        "Write a cohesive, manuscript-ready explanation of this drug repurposing "
+        "prediction in one or two prose paragraphs of approximately 120–180 words. "
+        "Do not use headings, bullet points, numbered lists, standalone path "
+        "statements, or symbolic arrow notation. Express every graph path in complete "
+        "sentences. Use the supplied human-readable entity and relation names, "
+        "mention the candidate drug and disease, and describe only explicit edges or "
+        "paths present in the evidence. Clearly distinguish evidence connected to the "
+        "candidate drug and target disease from contextual metapaths involving other "
+        "compounds or diseases. Prioritize the strongest attributed nodes and their "
+        "relational context. Never infer the meaning of an unresolved identifier or "
+        "treat endpoint-ranked edges as edge attributions. End with a clear "
+        "uncertainty and external-validation statement.\n\n"
         "Graph evidence:\n"
         f"{json.dumps(prompt_evidence, indent=2, sort_keys=True)}"
     )
