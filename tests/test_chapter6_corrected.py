@@ -1,6 +1,7 @@
 import json
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import torch
 
@@ -19,8 +20,8 @@ from chapter6_corrected.provenance import (
     REQUIRED_MANIFEST_FIELDS, sha256_file, validate_final_manifest, validate_manifest,
 )
 from chapter6_corrected.run_experiments import (
-    ARCHITECTURES, parse_args, test_evaluation_plan, validate_experiment_configuration,
-    validation_improves,
+    ARCHITECTURES, format_elapsed, parse_args, report_progress, test_evaluation_plan,
+    validate_experiment_configuration, validation_improves,
 )
 
 
@@ -172,6 +173,16 @@ class CorrectedChapter6Tests(unittest.TestCase):
         self.assertTrue(validation_improves(0.6, 0.5))
         self.assertFalse(validation_improves(0.6, 0.6))
         self.assertFalse(validation_improves(0.5, 0.6))
+
+    def test_progress_reporting_formats_elapsed_time_and_flushes(self):
+        self.assertEqual(format_elapsed(0), "00:00:00")
+        self.assertEqual(format_elapsed(3723.9), "01:02:03")
+        with patch("builtins.print") as mocked_print:
+            report_progress("[GCN] Epoch 125/500 | loss=0.123456 | validation_MRR=0.500000")
+        mocked_print.assert_called_once_with(
+            "[GCN] Epoch 125/500 | loss=0.123456 | validation_MRR=0.500000",
+            flush=True,
+        )
 
     def test_training_negatives_exclude_training_positives_only(self):
         train = ((0, 0), (0, 1), (1, 2))

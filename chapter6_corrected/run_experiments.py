@@ -5,6 +5,7 @@ import copy
 import json
 import math
 import random
+import time
 from collections import defaultdict
 from pathlib import Path
 
@@ -108,7 +109,23 @@ def validation_improves(candidate_mrr: float, best_mrr: float) -> bool:
     return candidate_mrr > best_mrr
 
 
+def format_elapsed(seconds: float) -> str:
+    total_seconds = max(0, int(seconds))
+    hours, remainder = divmod(total_seconds, 3600)
+    minutes, seconds = divmod(remainder, 60)
+    return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
+
+
+def report_progress(message: str) -> None:
+    """Emit one log-friendly progress line immediately."""
+    print(message, flush=True)
+
+
 def train_one(args, architecture, seed, graph, features, split, evaluation_positives, inverse):
+    architecture_started = time.monotonic()
+    report_progress(
+        f"[{architecture}] Starting architecture | seed={seed} | epochs={args.epochs}"
+    )
     torch.manual_seed(seed)
     np.random.seed(seed)
     random.seed(seed)
@@ -138,6 +155,7 @@ def train_one(args, architecture, seed, graph, features, split, evaluation_posit
         optimizer.zero_grad()
         loss.backward()
         optimizer.step()
+        validation_mrr = None
         if epoch % args.validate_every == 0 or epoch == args.epochs:
             model.eval()
             with torch.no_grad():
@@ -148,15 +166,29 @@ def train_one(args, architecture, seed, graph, features, split, evaluation_posit
                     experiment_seed=seed,
                 )
             metrics = result.metrics()
+            validation_mrr = float(metrics["MRR"])
             validation_history.append({"epoch": epoch, **metrics})
-            if validation_improves(float(metrics["MRR"]), best_metric):
+            if validation_improves(validation_mrr, best_metric):
                 best_metric, best_epoch, best_validation = float(metrics["MRR"]), epoch, result
                 best_state = copy.deepcopy(model.state_dict())
+        progress = (
+            f"[{architecture}] Epoch {epoch}/{args.epochs} | loss={loss_value:.6f}"
+        )
+        if validation_mrr is not None:
+            progress += f" | validation_MRR={validation_mrr:.6f}"
+        progress += f" | elapsed={format_elapsed(time.monotonic() - architecture_started)}"
+        report_progress(progress)
     model.load_state_dict(best_state)
+    report_progress(
+        f"[{architecture}] Finished architecture | selected_epoch={best_epoch} "
+        f"| best_validation_MRR={best_metric:.6f} "
+        f"| elapsed={format_elapsed(time.monotonic() - architecture_started)}"
+    )
     return model, best_epoch, best_metric, best_validation, loss_history, validation_history
 
 
 def run(args):
+    run_started = time.monotonic()
     validate_experiment_configuration(args)
     mappings, non_target, raw_targets = load_drkg(args.data_path)
     inverse = inverse_mappings(mappings)
@@ -306,6 +338,12 @@ def run(args):
         "semantic_exclusion_policy": SEMANTIC_EXCLUSION_POLICY,
         "per_seed_provenance": per_seed_provenance,
     })
+    report_progress(
+        "Corrected Chapter 6 experiment complete | "
+        f"architectures={','.join(args.models)} | seeds={','.join(map(str, args.seeds))} "
+        f"| elapsed={format_elapsed(time.monotonic() - run_started)} "
+        f"| output={args.output_dir}"
+    )
 
 
 def parse_args(argv=None):
