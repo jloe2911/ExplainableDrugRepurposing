@@ -1,0 +1,10 @@
+model,encoder_graph,reverse_heldout_edges_removed,mrr,hits_at_1,hits_at_5,hits_at_10,round3_matches_table
+GraphSAGE,historical_test_graph,0,0.825280666,0.756539226,0.912474871,0.938631773,true
+GraphSAGE,training_graph,0,0.485417932,0.395372242,0.562374234,0.641851127,false
+GraphSAGE,training_graph_reverse_cleaned,994,0.450251371,0.365191162,0.522132814,0.605633795,false
+GCN,historical_test_graph,0,0.628227353,0.497987926,0.794768631,0.862173021,true
+GCN,training_graph,0,0.577785790,0.440643877,0.749496996,0.820925534,false
+GCN,training_graph_reverse_cleaned,994,0.544085205,0.408450693,0.710261583,0.770623744,false
+GAT,historical_test_graph,0,0.446829677,0.363179088,0.532193184,0.608651936,true
+GAT,training_graph,0,0.367680222,0.271629781,0.476861179,0.533199191,false
+GAT,training_graph_reverse_cleaned,994,0.290898532,0.199195176,0.389336020,0.459758550,false

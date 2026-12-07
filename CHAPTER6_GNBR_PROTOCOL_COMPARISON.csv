@@ -1,0 +1,4 @@
+protocol,rule,affected_unique_test_pairs,affected_unique_validation_pairs,removed_forward_edges,removed_generated_reverse_edges,removed_total_encoder_edges,remaining_encoder_edges,remaining_gnbr_t_validation_pair_leakage,remaining_gnbr_t_test_pair_leakage,interpretation
+retain_all_gnbr_relations,"Retain every GNBR edge, including GNBR::T for held-out pairs",0,0,0,0,0,10949638,142,337,Not leakage-free because direct treatment claims remain in message passing
+remove_verified_semantic_equivalents,For validation/test endpoints remove GNBR::T forward and generated reverse edges,337,142,479,479,958,10948680,0,0,Recommended primary protocol; relation semantics are directly equivalent
+remove_all_gnbr_t_heldout_edges_sensitivity,Conservatively remove all GNBR::T forward/reverse forms for validation/test endpoints,337,142,479,479,958,10948680,0,0,Numerically identical here because every GNBR::T overlap is semantically class A

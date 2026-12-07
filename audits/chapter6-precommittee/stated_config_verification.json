@@ -1,0 +1,223 @@
+{
+  "raw_target_edge_count": 4968,
+  "expected_train_count_seed0_split_0_8": 3974,
+  "expected_test_count_seed0_split_0_8": 994,
+  "models": {
+    "GraphSAGE": {
+      "train_pair_set_matches_seed0": true,
+      "test_pair_set_matches_seed0": true,
+      "all_node_feature_tensors_match_seed0": true,
+      "feature_types": {
+        "Anatomy": {
+          "equal": true,
+          "actual_sha256": "9208fd79ab721bc69e180b93a1be0f8f93cf7176bd5c315ebd561bd12bb0dfeb",
+          "expected_sha256": "9208fd79ab721bc69e180b93a1be0f8f93cf7176bd5c315ebd561bd12bb0dfeb"
+        },
+        "Atc": {
+          "equal": true,
+          "actual_sha256": "5d8c949ea9a2035eff0402b37addd7c00dbbe1934dafe922636168bd4fb1f658",
+          "expected_sha256": "5d8c949ea9a2035eff0402b37addd7c00dbbe1934dafe922636168bd4fb1f658"
+        },
+        "Biological Process": {
+          "equal": true,
+          "actual_sha256": "bc4e3b67e05358af0de41e812b9985053f4125b774c3cff95294c17052283895",
+          "expected_sha256": "bc4e3b67e05358af0de41e812b9985053f4125b774c3cff95294c17052283895"
+        },
+        "Cellular Component": {
+          "equal": true,
+          "actual_sha256": "8b476cdea93100be663d6c5f39e9186cb7b220bbf07b89c02fc3cea9f13a04ea",
+          "expected_sha256": "8b476cdea93100be663d6c5f39e9186cb7b220bbf07b89c02fc3cea9f13a04ea"
+        },
+        "Compound": {
+          "equal": true,
+          "actual_sha256": "b7eba407e2f96de2b2b84d3f32e26af53771e332bb98ed72dd8c6da23611a5dc",
+          "expected_sha256": "b7eba407e2f96de2b2b84d3f32e26af53771e332bb98ed72dd8c6da23611a5dc"
+        },
+        "Disease": {
+          "equal": true,
+          "actual_sha256": "45e2a6d0cb5535f3face26b8a6a16799f2ef9a134d881738546cd6134c4c74ea",
+          "expected_sha256": "45e2a6d0cb5535f3face26b8a6a16799f2ef9a134d881738546cd6134c4c74ea"
+        },
+        "Gene": {
+          "equal": true,
+          "actual_sha256": "2357809d9bf14150360d8540b6387ad5a4b0f7f745703b26e0cf0db09a28504c",
+          "expected_sha256": "2357809d9bf14150360d8540b6387ad5a4b0f7f745703b26e0cf0db09a28504c"
+        },
+        "Molecular Function": {
+          "equal": true,
+          "actual_sha256": "d9a12745acd6e132210b70cca2e76db9757187184f24613bd0598cda881aa7e7",
+          "expected_sha256": "d9a12745acd6e132210b70cca2e76db9757187184f24613bd0598cda881aa7e7"
+        },
+        "Pathway": {
+          "equal": true,
+          "actual_sha256": "b8e7edf9d594bc4f54310b49f47eed1361ad328e0221e2b5fcd89865e7ec9b9c",
+          "expected_sha256": "b8e7edf9d594bc4f54310b49f47eed1361ad328e0221e2b5fcd89865e7ec9b9c"
+        },
+        "Pharmacologic Class": {
+          "equal": true,
+          "actual_sha256": "ae661011c344f6b98a8e20b084bd08261717cc060620b69015d9c01ac2ae6f74",
+          "expected_sha256": "ae661011c344f6b98a8e20b084bd08261717cc060620b69015d9c01ac2ae6f74"
+        },
+        "Side Effect": {
+          "equal": true,
+          "actual_sha256": "840ad0cd23754af63203f5ea579463a3f53bee6390d1a6df83842a5504c7f79e",
+          "expected_sha256": "840ad0cd23754af63203f5ea579463a3f53bee6390d1a6df83842a5504c7f79e"
+        },
+        "Symptom": {
+          "equal": true,
+          "actual_sha256": "461e5c6d2c987295fb76b4f003ca7a0784a4703a46dd9b4c3465dd6f3325b635",
+          "expected_sha256": "461e5c6d2c987295fb76b4f003ca7a0784a4703a46dd9b4c3465dd6f3325b635"
+        },
+        "Tax": {
+          "equal": true,
+          "actual_sha256": "0910015d57c12ad23f30f8c98cc9449b07d453ae1f7ed2d521445592ed72fd2d",
+          "expected_sha256": "0910015d57c12ad23f30f8c98cc9449b07d453ae1f7ed2d521445592ed72fd2d"
+        }
+      }
+    },
+    "GCN": {
+      "train_pair_set_matches_seed0": true,
+      "test_pair_set_matches_seed0": true,
+      "all_node_feature_tensors_match_seed0": true,
+      "feature_types": {
+        "Anatomy": {
+          "equal": true,
+          "actual_sha256": "9208fd79ab721bc69e180b93a1be0f8f93cf7176bd5c315ebd561bd12bb0dfeb",
+          "expected_sha256": "9208fd79ab721bc69e180b93a1be0f8f93cf7176bd5c315ebd561bd12bb0dfeb"
+        },
+        "Atc": {
+          "equal": true,
+          "actual_sha256": "5d8c949ea9a2035eff0402b37addd7c00dbbe1934dafe922636168bd4fb1f658",
+          "expected_sha256": "5d8c949ea9a2035eff0402b37addd7c00dbbe1934dafe922636168bd4fb1f658"
+        },
+        "Biological Process": {
+          "equal": true,
+          "actual_sha256": "bc4e3b67e05358af0de41e812b9985053f4125b774c3cff95294c17052283895",
+          "expected_sha256": "bc4e3b67e05358af0de41e812b9985053f4125b774c3cff95294c17052283895"
+        },
+        "Cellular Component": {
+          "equal": true,
+          "actual_sha256": "8b476cdea93100be663d6c5f39e9186cb7b220bbf07b89c02fc3cea9f13a04ea",
+          "expected_sha256": "8b476cdea93100be663d6c5f39e9186cb7b220bbf07b89c02fc3cea9f13a04ea"
+        },
+        "Compound": {
+          "equal": true,
+          "actual_sha256": "b7eba407e2f96de2b2b84d3f32e26af53771e332bb98ed72dd8c6da23611a5dc",
+          "expected_sha256": "b7eba407e2f96de2b2b84d3f32e26af53771e332bb98ed72dd8c6da23611a5dc"
+        },
+        "Disease": {
+          "equal": true,
+          "actual_sha256": "45e2a6d0cb5535f3face26b8a6a16799f2ef9a134d881738546cd6134c4c74ea",
+          "expected_sha256": "45e2a6d0cb5535f3face26b8a6a16799f2ef9a134d881738546cd6134c4c74ea"
+        },
+        "Gene": {
+          "equal": true,
+          "actual_sha256": "2357809d9bf14150360d8540b6387ad5a4b0f7f745703b26e0cf0db09a28504c",
+          "expected_sha256": "2357809d9bf14150360d8540b6387ad5a4b0f7f745703b26e0cf0db09a28504c"
+        },
+        "Molecular Function": {
+          "equal": true,
+          "actual_sha256": "d9a12745acd6e132210b70cca2e76db9757187184f24613bd0598cda881aa7e7",
+          "expected_sha256": "d9a12745acd6e132210b70cca2e76db9757187184f24613bd0598cda881aa7e7"
+        },
+        "Pathway": {
+          "equal": true,
+          "actual_sha256": "b8e7edf9d594bc4f54310b49f47eed1361ad328e0221e2b5fcd89865e7ec9b9c",
+          "expected_sha256": "b8e7edf9d594bc4f54310b49f47eed1361ad328e0221e2b5fcd89865e7ec9b9c"
+        },
+        "Pharmacologic Class": {
+          "equal": true,
+          "actual_sha256": "ae661011c344f6b98a8e20b084bd08261717cc060620b69015d9c01ac2ae6f74",
+          "expected_sha256": "ae661011c344f6b98a8e20b084bd08261717cc060620b69015d9c01ac2ae6f74"
+        },
+        "Side Effect": {
+          "equal": true,
+          "actual_sha256": "840ad0cd23754af63203f5ea579463a3f53bee6390d1a6df83842a5504c7f79e",
+          "expected_sha256": "840ad0cd23754af63203f5ea579463a3f53bee6390d1a6df83842a5504c7f79e"
+        },
+        "Symptom": {
+          "equal": true,
+          "actual_sha256": "461e5c6d2c987295fb76b4f003ca7a0784a4703a46dd9b4c3465dd6f3325b635",
+          "expected_sha256": "461e5c6d2c987295fb76b4f003ca7a0784a4703a46dd9b4c3465dd6f3325b635"
+        },
+        "Tax": {
+          "equal": true,
+          "actual_sha256": "0910015d57c12ad23f30f8c98cc9449b07d453ae1f7ed2d521445592ed72fd2d",
+          "expected_sha256": "0910015d57c12ad23f30f8c98cc9449b07d453ae1f7ed2d521445592ed72fd2d"
+        }
+      }
+    },
+    "GAT": {
+      "train_pair_set_matches_seed0": true,
+      "test_pair_set_matches_seed0": true,
+      "all_node_feature_tensors_match_seed0": true,
+      "feature_types": {
+        "Anatomy": {
+          "equal": true,
+          "actual_sha256": "9208fd79ab721bc69e180b93a1be0f8f93cf7176bd5c315ebd561bd12bb0dfeb",
+          "expected_sha256": "9208fd79ab721bc69e180b93a1be0f8f93cf7176bd5c315ebd561bd12bb0dfeb"
+        },
+        "Atc": {
+          "equal": true,
+          "actual_sha256": "5d8c949ea9a2035eff0402b37addd7c00dbbe1934dafe922636168bd4fb1f658",
+          "expected_sha256": "5d8c949ea9a2035eff0402b37addd7c00dbbe1934dafe922636168bd4fb1f658"
+        },
+        "Biological Process": {
+          "equal": true,
+          "actual_sha256": "bc4e3b67e05358af0de41e812b9985053f4125b774c3cff95294c17052283895",
+          "expected_sha256": "bc4e3b67e05358af0de41e812b9985053f4125b774c3cff95294c17052283895"
+        },
+        "Cellular Component": {
+          "equal": true,
+          "actual_sha256": "8b476cdea93100be663d6c5f39e9186cb7b220bbf07b89c02fc3cea9f13a04ea",
+          "expected_sha256": "8b476cdea93100be663d6c5f39e9186cb7b220bbf07b89c02fc3cea9f13a04ea"
+        },
+        "Compound": {
+          "equal": true,
+          "actual_sha256": "b7eba407e2f96de2b2b84d3f32e26af53771e332bb98ed72dd8c6da23611a5dc",
+          "expected_sha256": "b7eba407e2f96de2b2b84d3f32e26af53771e332bb98ed72dd8c6da23611a5dc"
+        },
+        "Disease": {
+          "equal": true,
+          "actual_sha256": "45e2a6d0cb5535f3face26b8a6a16799f2ef9a134d881738546cd6134c4c74ea",
+          "expected_sha256": "45e2a6d0cb5535f3face26b8a6a16799f2ef9a134d881738546cd6134c4c74ea"
+        },
+        "Gene": {
+          "equal": true,
+          "actual_sha256": "2357809d9bf14150360d8540b6387ad5a4b0f7f745703b26e0cf0db09a28504c",
+          "expected_sha256": "2357809d9bf14150360d8540b6387ad5a4b0f7f745703b26e0cf0db09a28504c"
+        },
+        "Molecular Function": {
+          "equal": true,
+          "actual_sha256": "d9a12745acd6e132210b70cca2e76db9757187184f24613bd0598cda881aa7e7",
+          "expected_sha256": "d9a12745acd6e132210b70cca2e76db9757187184f24613bd0598cda881aa7e7"
+        },
+        "Pathway": {
+          "equal": true,
+          "actual_sha256": "b8e7edf9d594bc4f54310b49f47eed1361ad328e0221e2b5fcd89865e7ec9b9c",
+          "expected_sha256": "b8e7edf9d594bc4f54310b49f47eed1361ad328e0221e2b5fcd89865e7ec9b9c"
+        },
+        "Pharmacologic Class": {
+          "equal": true,
+          "actual_sha256": "ae661011c344f6b98a8e20b084bd08261717cc060620b69015d9c01ac2ae6f74",
+          "expected_sha256": "ae661011c344f6b98a8e20b084bd08261717cc060620b69015d9c01ac2ae6f74"
+        },
+        "Side Effect": {
+          "equal": true,
+          "actual_sha256": "840ad0cd23754af63203f5ea579463a3f53bee6390d1a6df83842a5504c7f79e",
+          "expected_sha256": "840ad0cd23754af63203f5ea579463a3f53bee6390d1a6df83842a5504c7f79e"
+        },
+        "Symptom": {
+          "equal": true,
+          "actual_sha256": "461e5c6d2c987295fb76b4f003ca7a0784a4703a46dd9b4c3465dd6f3325b635",
+          "expected_sha256": "461e5c6d2c987295fb76b4f003ca7a0784a4703a46dd9b4c3465dd6f3325b635"
+        },
+        "Tax": {
+          "equal": true,
+          "actual_sha256": "0910015d57c12ad23f30f8c98cc9449b07d453ae1f7ed2d521445592ed72fd2d",
+          "expected_sha256": "0910015d57c12ad23f30f8c98cc9449b07d453ae1f7ed2d521445592ed72fd2d"
+        }
+      }
+    }
+  }
+}

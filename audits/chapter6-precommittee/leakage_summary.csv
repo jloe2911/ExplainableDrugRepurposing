@@ -1,0 +1,4 @@
+model,forward_target_etype,reverse_target_etype,training_forward_edge_count,heldout_edge_count,heldout_unique_pair_count,heldout_pairs_in_training_forward_count,heldout_pairs_in_training_forward_percent,heldout_pairs_in_training_reverse_count,heldout_pairs_in_training_reverse_percent,heldout_duplicate_pair_count,cross_split_duplicate_pair_count,cross_split_heldout_edge_occurrences
+GraphSAGE,"('Compound', 'DRUGBANK::treats::Compound:Disease', 'Disease')","('Disease', 'rev_DRUGBANK::treats::Compound:Disease', 'Compound')",3974,994,994,0,0.000000,994,100.000000,0,0,0
+GCN,"('Compound', 'DRUGBANK::treats::Compound:Disease', 'Disease')","('Disease', 'rev_DRUGBANK::treats::Compound:Disease', 'Compound')",3974,994,994,0,0.000000,994,100.000000,0,0,0
+GAT,"('Compound', 'DRUGBANK::treats::Compound:Disease', 'Disease')","('Disease', 'rev_DRUGBANK::treats::Compound:Disease', 'Compound')",3974,994,994,0,0.000000,994,100.000000,0,0,0

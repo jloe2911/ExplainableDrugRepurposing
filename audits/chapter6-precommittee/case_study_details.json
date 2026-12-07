@@ -1,0 +1,392 @@
+{
+  "checkpoint_path": "Output/GNNModels/GraphSAGE_seed0",
+  "checkpoint_sha256": "3941077a0b83182ebc81e9180e358bcd8011ebe9a1b2c9d8714ceb8fc404b6e9",
+  "explanation_graph_path": "Output/Explainability/Alzheimer_seed0/explanation_graph.bin",
+  "explanation_graph_sha256": "ee6142cdb356b0194dadb95872a7925e3a2772028a8e0029a622e0b5c0f92882",
+  "node_mapping_sha256": "ecb2935d12ae9ec66fa919574232da4d477666129dfe41ffbac998412686f95a",
+  "explanation_target_forward_edge_count": 8,
+  "explanation_target_reverse_edge_count": 8,
+  "mapping_comparison": {
+    "Gene": {
+      "full_count": 39218,
+      "explanation_count": 39218,
+      "common_count": 39218,
+      "changed_index_count": 0
+    },
+    "Compound": {
+      "full_count": 24313,
+      "explanation_count": 24313,
+      "common_count": 24313,
+      "changed_index_count": 0
+    },
+    "Disease": {
+      "full_count": 5103,
+      "explanation_count": 4919,
+      "common_count": 4919,
+      "changed_index_count": 4886
+    },
+    "Biological Process": {
+      "full_count": 11381,
+      "explanation_count": 11381,
+      "common_count": 11381,
+      "changed_index_count": 0
+    },
+    "Molecular Function": {
+      "full_count": 2884,
+      "explanation_count": 2884,
+      "common_count": 2884,
+      "changed_index_count": 0
+    },
+    "Cellular Component": {
+      "full_count": 1391,
+      "explanation_count": 1391,
+      "common_count": 1391,
+      "changed_index_count": 0
+    },
+    "Pathway": {
+      "full_count": 1822,
+      "explanation_count": 1822,
+      "common_count": 1822,
+      "changed_index_count": 0
+    }
+  },
+  "feature_comparison": {
+    "Anatomy": {
+      "checkpoint_shape": [
+        400,
+        100
+      ],
+      "explanation_shape": null,
+      "checkpoint_sha256": "9208fd79ab721bc69e180b93a1be0f8f93cf7176bd5c315ebd561bd12bb0dfeb",
+      "explanation_sha256": null,
+      "tensor_equal": false
+    },
+    "Atc": {
+      "checkpoint_shape": [
+        4048,
+        100
+      ],
+      "explanation_shape": null,
+      "checkpoint_sha256": "5d8c949ea9a2035eff0402b37addd7c00dbbe1934dafe922636168bd4fb1f658",
+      "explanation_sha256": null,
+      "tensor_equal": false
+    },
+    "Biological Process": {
+      "checkpoint_shape": [
+        11381,
+        100
+      ],
+      "explanation_shape": [
+        11381,
+        100
+      ],
+      "checkpoint_sha256": "bc4e3b67e05358af0de41e812b9985053f4125b774c3cff95294c17052283895",
+      "explanation_sha256": "bb895595058ccecb86e217c0a8fdf0fd51fce92f2b4b4851d8f4ec331bf84839",
+      "tensor_equal": false
+    },
+    "Cellular Component": {
+      "checkpoint_shape": [
+        1391,
+        100
+      ],
+      "explanation_shape": [
+        1391,
+        100
+      ],
+      "checkpoint_sha256": "8b476cdea93100be663d6c5f39e9186cb7b220bbf07b89c02fc3cea9f13a04ea",
+      "explanation_sha256": "ee9fcab9f4e80b20b1d6716e84b7519a76685a9d5a09f5f923079c2148e5fb5d",
+      "tensor_equal": false
+    },
+    "Compound": {
+      "checkpoint_shape": [
+        24313,
+        100
+      ],
+      "explanation_shape": [
+        24313,
+        100
+      ],
+      "checkpoint_sha256": "b7eba407e2f96de2b2b84d3f32e26af53771e332bb98ed72dd8c6da23611a5dc",
+      "explanation_sha256": "bbd06e1ebe4b965798a458a9bf7109187be569cff36122faccc65dcbd6c2d807",
+      "tensor_equal": false
+    },
+    "Disease": {
+      "checkpoint_shape": [
+        5103,
+        100
+      ],
+      "explanation_shape": [
+        4919,
+        100
+      ],
+      "checkpoint_sha256": "45e2a6d0cb5535f3face26b8a6a16799f2ef9a134d881738546cd6134c4c74ea",
+      "explanation_sha256": "1dccd284c97eaede1cc7c9afb55434f1ada70f802a7a140fb6c10a2417c60ac9",
+      "tensor_equal": false
+    },
+    "Gene": {
+      "checkpoint_shape": [
+        39218,
+        100
+      ],
+      "explanation_shape": [
+        39218,
+        100
+      ],
+      "checkpoint_sha256": "2357809d9bf14150360d8540b6387ad5a4b0f7f745703b26e0cf0db09a28504c",
+      "explanation_sha256": "eedf34c8d4abe9bbbc5efe1dd0634ea92ab52a040875f6b93072a68a13d96a1e",
+      "tensor_equal": false
+    },
+    "Molecular Function": {
+      "checkpoint_shape": [
+        2884,
+        100
+      ],
+      "explanation_shape": [
+        2884,
+        100
+      ],
+      "checkpoint_sha256": "d9a12745acd6e132210b70cca2e76db9757187184f24613bd0598cda881aa7e7",
+      "explanation_sha256": "62871f98704fed910f56d9e124a7d92497b694577d56a1bc088930d38e689779",
+      "tensor_equal": false
+    },
+    "Pathway": {
+      "checkpoint_shape": [
+        1822,
+        100
+      ],
+      "explanation_shape": [
+        1822,
+        100
+      ],
+      "checkpoint_sha256": "b8e7edf9d594bc4f54310b49f47eed1361ad328e0221e2b5fcd89865e7ec9b9c",
+      "explanation_sha256": "7e3239e97f1a419c1fc9ea1de06a4c26d754626e47333e44bd90d69f2e863325",
+      "tensor_equal": false
+    },
+    "Pharmacologic Class": {
+      "checkpoint_shape": [
+        345,
+        100
+      ],
+      "explanation_shape": null,
+      "checkpoint_sha256": "ae661011c344f6b98a8e20b084bd08261717cc060620b69015d9c01ac2ae6f74",
+      "explanation_sha256": null,
+      "tensor_equal": false
+    },
+    "Side Effect": {
+      "checkpoint_shape": [
+        5701,
+        100
+      ],
+      "explanation_shape": null,
+      "checkpoint_sha256": "840ad0cd23754af63203f5ea579463a3f53bee6390d1a6df83842a5504c7f79e",
+      "explanation_sha256": null,
+      "tensor_equal": false
+    },
+    "Symptom": {
+      "checkpoint_shape": [
+        415,
+        100
+      ],
+      "explanation_shape": null,
+      "checkpoint_sha256": "461e5c6d2c987295fb76b4f003ca7a0784a4703a46dd9b4c3465dd6f3325b635",
+      "explanation_sha256": null,
+      "tensor_equal": false
+    },
+    "Tax": {
+      "checkpoint_shape": [
+        215,
+        100
+      ],
+      "explanation_shape": null,
+      "checkpoint_sha256": "0910015d57c12ad23f30f8c98cc9449b07d453ae1f7ed2d521445592ed72fd2d",
+      "explanation_sha256": null,
+      "tensor_equal": false
+    }
+  },
+  "cases": [
+    {
+      "artifact_index": 0,
+      "case_name": "Trazodone",
+      "compound_id": "Compound::DB00656",
+      "disease_id": "Disease::MESH:D000544",
+      "relation": "DRUGBANK::treats::Compound:Disease",
+      "full_graph_compound_index": 7039,
+      "full_graph_disease_index": 803,
+      "explanation_graph_compound_index": 7039,
+      "explanation_graph_disease_index": 33,
+      "indices_match_full_graph": "false",
+      "checkpoint_train_forward_occurrences": 0,
+      "checkpoint_test_forward_occurrences": 1,
+      "checkpoint_train_reverse_occurrences": 1,
+      "retained_seed0_evaluator_rank_diagnostic": 1,
+      "retained_seed0_evaluator_hits_at_1": "true",
+      "retained_seed0_evaluator_hits_at_5": "true",
+      "explanation_graph_forward_occurrences": 1,
+      "explanation_graph_reverse_occurrences": 1,
+      "saliency_checkpoint": "Output/GNNModels/GraphSAGE_seed0 (inferred, not embedded in artifact)",
+      "saliency_sha256": "a44369fa4803fd7bed537c3c9f518010f4edef08ca9984be28cbb436aae84b16",
+      "llm_result_sha256": "392c912fbf315a22317198d27d8f206fc2449ddb6b4a3c14c39aeb13cb0555e0"
+    },
+    {
+      "artifact_index": 1,
+      "case_name": "Galantamine",
+      "compound_id": "Compound::DB00674",
+      "disease_id": "Disease::MESH:D000544",
+      "relation": "DRUGBANK::treats::Compound:Disease",
+      "full_graph_compound_index": 4443,
+      "full_graph_disease_index": 803,
+      "explanation_graph_compound_index": 4443,
+      "explanation_graph_disease_index": 33,
+      "indices_match_full_graph": "false",
+      "checkpoint_train_forward_occurrences": 1,
+      "checkpoint_test_forward_occurrences": 0,
+      "checkpoint_train_reverse_occurrences": 1,
+      "retained_seed0_evaluator_rank_diagnostic": "",
+      "retained_seed0_evaluator_hits_at_1": "",
+      "retained_seed0_evaluator_hits_at_5": "",
+      "explanation_graph_forward_occurrences": 1,
+      "explanation_graph_reverse_occurrences": 1,
+      "saliency_checkpoint": "Output/GNNModels/GraphSAGE_seed0 (inferred, not embedded in artifact)",
+      "saliency_sha256": "2bc2511f2be9a1ab1d08beaa0a099a554477b7369031867d72464c00860ea36d",
+      "llm_result_sha256": "1097155b8ab7be53f9d7ea7cdc26018e186e7395982db530c9d8962de4054fd1"
+    },
+    {
+      "artifact_index": 2,
+      "case_name": "Donepezil",
+      "compound_id": "Compound::DB00843",
+      "disease_id": "Disease::MESH:D000544",
+      "relation": "DRUGBANK::treats::Compound:Disease",
+      "full_graph_compound_index": 3968,
+      "full_graph_disease_index": 803,
+      "explanation_graph_compound_index": 3968,
+      "explanation_graph_disease_index": 33,
+      "indices_match_full_graph": "false",
+      "checkpoint_train_forward_occurrences": 1,
+      "checkpoint_test_forward_occurrences": 0,
+      "checkpoint_train_reverse_occurrences": 1,
+      "retained_seed0_evaluator_rank_diagnostic": "",
+      "retained_seed0_evaluator_hits_at_1": "",
+      "retained_seed0_evaluator_hits_at_5": "",
+      "explanation_graph_forward_occurrences": 1,
+      "explanation_graph_reverse_occurrences": 1,
+      "saliency_checkpoint": "Output/GNNModels/GraphSAGE_seed0 (inferred, not embedded in artifact)",
+      "saliency_sha256": "b345e5082136b24fcf728a435088869d76dbb797a8a111ef465239d3e22b1103",
+      "llm_result_sha256": "9d365ca1ea310d504ad00b37948e362a7b4c9ca648b8cc68bb922f735dadc7b0"
+    },
+    {
+      "artifact_index": 3,
+      "case_name": "Memantine",
+      "compound_id": "Compound::DB01043",
+      "disease_id": "Disease::MESH:D000544",
+      "relation": "DRUGBANK::treats::Compound:Disease",
+      "full_graph_compound_index": 2931,
+      "full_graph_disease_index": 803,
+      "explanation_graph_compound_index": 2931,
+      "explanation_graph_disease_index": 33,
+      "indices_match_full_graph": "false",
+      "checkpoint_train_forward_occurrences": 0,
+      "checkpoint_test_forward_occurrences": 1,
+      "checkpoint_train_reverse_occurrences": 1,
+      "retained_seed0_evaluator_rank_diagnostic": 8,
+      "retained_seed0_evaluator_hits_at_1": "false",
+      "retained_seed0_evaluator_hits_at_5": "false",
+      "explanation_graph_forward_occurrences": 1,
+      "explanation_graph_reverse_occurrences": 1,
+      "saliency_checkpoint": "Output/GNNModels/GraphSAGE_seed0 (inferred, not embedded in artifact)",
+      "saliency_sha256": "1c00db23450ad5868c3b31f6fbfb30cf9af7c65440aa423fe5ea01c7812361cf",
+      "llm_result_sha256": "fcd2291e2356d0fb9964dd20ca57b0be9cee673425398a3c8085791a4f909c74"
+    },
+    {
+      "artifact_index": 4,
+      "case_name": "Methotrimeprazine",
+      "compound_id": "Compound::DB01403",
+      "disease_id": "Disease::MESH:D000544",
+      "relation": "DRUGBANK::treats::Compound:Disease",
+      "full_graph_compound_index": 4479,
+      "full_graph_disease_index": 803,
+      "explanation_graph_compound_index": 4479,
+      "explanation_graph_disease_index": 33,
+      "indices_match_full_graph": "false",
+      "checkpoint_train_forward_occurrences": 1,
+      "checkpoint_test_forward_occurrences": 0,
+      "checkpoint_train_reverse_occurrences": 1,
+      "retained_seed0_evaluator_rank_diagnostic": "",
+      "retained_seed0_evaluator_hits_at_1": "",
+      "retained_seed0_evaluator_hits_at_5": "",
+      "explanation_graph_forward_occurrences": 1,
+      "explanation_graph_reverse_occurrences": 1,
+      "saliency_checkpoint": "Output/GNNModels/GraphSAGE_seed0 (inferred, not embedded in artifact)",
+      "saliency_sha256": "f9c54dacf858006f91cae9cd88a17ae523763afeabbad83e4ab9aec0abc75d08",
+      "llm_result_sha256": "cda709f1220dc7d0a6c1502f9c60c08efc9c79ec7bf9babb70c3ef298c065646"
+    },
+    {
+      "artifact_index": 5,
+      "case_name": "Florbetaben (18F)",
+      "compound_id": "Compound::DB09148",
+      "disease_id": "Disease::MESH:D000544",
+      "relation": "DRUGBANK::treats::Compound:Disease",
+      "full_graph_compound_index": 1079,
+      "full_graph_disease_index": 803,
+      "explanation_graph_compound_index": 1079,
+      "explanation_graph_disease_index": 33,
+      "indices_match_full_graph": "false",
+      "checkpoint_train_forward_occurrences": 1,
+      "checkpoint_test_forward_occurrences": 0,
+      "checkpoint_train_reverse_occurrences": 1,
+      "retained_seed0_evaluator_rank_diagnostic": "",
+      "retained_seed0_evaluator_hits_at_1": "",
+      "retained_seed0_evaluator_hits_at_5": "",
+      "explanation_graph_forward_occurrences": 1,
+      "explanation_graph_reverse_occurrences": 1,
+      "saliency_checkpoint": "Output/GNNModels/GraphSAGE_seed0 (inferred, not embedded in artifact)",
+      "saliency_sha256": "ce4dd2c9f803c34e6c94e733fb6bb9824ac9f80387ec91df87f319dd8cdbc10e",
+      "llm_result_sha256": "4b8ba633429966091e71b149c3a7692f5572ecd2e3d0b31882533052990e397e"
+    },
+    {
+      "artifact_index": 6,
+      "case_name": "Florbetapir (18F)",
+      "compound_id": "Compound::DB09149",
+      "disease_id": "Disease::MESH:D000544",
+      "relation": "DRUGBANK::treats::Compound:Disease",
+      "full_graph_compound_index": 3267,
+      "full_graph_disease_index": 803,
+      "explanation_graph_compound_index": 3267,
+      "explanation_graph_disease_index": 33,
+      "indices_match_full_graph": "false",
+      "checkpoint_train_forward_occurrences": 1,
+      "checkpoint_test_forward_occurrences": 0,
+      "checkpoint_train_reverse_occurrences": 1,
+      "retained_seed0_evaluator_rank_diagnostic": "",
+      "retained_seed0_evaluator_hits_at_1": "",
+      "retained_seed0_evaluator_hits_at_5": "",
+      "explanation_graph_forward_occurrences": 1,
+      "explanation_graph_reverse_occurrences": 1,
+      "saliency_checkpoint": "Output/GNNModels/GraphSAGE_seed0 (inferred, not embedded in artifact)",
+      "saliency_sha256": "c64a99cb7fcebdabb407e334e9bc44bf18a06d4c76966f9a95a6d49a663fb81b",
+      "llm_result_sha256": "057be8940bf0b711913e130066a3fe14f340dc66bcd3d6c786e22942de598ef8"
+    },
+    {
+      "artifact_index": 7,
+      "case_name": "Flutemetamol (18F)",
+      "compound_id": "Compound::DB09151",
+      "disease_id": "Disease::MESH:D000544",
+      "relation": "DRUGBANK::treats::Compound:Disease",
+      "full_graph_compound_index": 2003,
+      "full_graph_disease_index": 803,
+      "explanation_graph_compound_index": 2003,
+      "explanation_graph_disease_index": 33,
+      "indices_match_full_graph": "false",
+      "checkpoint_train_forward_occurrences": 1,
+      "checkpoint_test_forward_occurrences": 0,
+      "checkpoint_train_reverse_occurrences": 1,
+      "retained_seed0_evaluator_rank_diagnostic": "",
+      "retained_seed0_evaluator_hits_at_1": "",
+      "retained_seed0_evaluator_hits_at_5": "",
+      "explanation_graph_forward_occurrences": 1,
+      "explanation_graph_reverse_occurrences": 1,
+      "saliency_checkpoint": "Output/GNNModels/GraphSAGE_seed0 (inferred, not embedded in artifact)",
+      "saliency_sha256": "38dc4ea39e452dc67bd9de9eba1d458de7118c29003d3c96b404b41594735e56",
+      "llm_result_sha256": "1726de4213c31c779d90268254e957ec0d23b4070d2ed101dc96fce172689a58"
+    }
+  ]
+}
