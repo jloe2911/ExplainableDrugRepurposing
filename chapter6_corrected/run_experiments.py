@@ -22,7 +22,8 @@ from .protocol import (
     initialize_features, node_mapping_hash, split_pairs, tensor_dict_hash,
 )
 from .provenance import (
-    build_manifest, git_commit, git_working_tree_status, sha256_file, write_manifest,
+    build_manifest, git_commit, git_working_tree_status, sha256_file,
+    validate_final_manifest, write_manifest,
 )
 
 ARCHITECTURES = ("GCN", "GraphSAGE", "GAT")
@@ -85,6 +86,28 @@ def result_payload(result: RankingResult, checkpoint_identifier: str) -> dict:
     return {"metrics": result.metrics(), "pairs": records}
 
 
+def validate_experiment_configuration(args) -> None:
+    """Keep the corrected replacement experiment at its predeclared minimum scope."""
+    if list(args.seeds) != [0]:
+        raise ValueError("the corrected Chapter 6 experiment is predeclared for seed 0 only")
+    if tuple(args.models) != ARCHITECTURES:
+        raise ValueError(f"the corrected Chapter 6 experiment requires all architectures: {ARCHITECTURES}")
+
+
+def test_evaluation_plan(checkpoint_paths, seeds, models):
+    """Return every independently selected checkpoint that must receive test evaluation."""
+    return tuple(
+        (seed, architecture, checkpoint_paths[(seed, architecture)])
+        for seed in seeds
+        for architecture in models
+    )
+
+
+def validation_improves(candidate_mrr: float, best_mrr: float) -> bool:
+    """Use validation only; strict improvement preserves the earlier epoch on ties."""
+    return candidate_mrr > best_mrr
+
+
 def train_one(args, architecture, seed, graph, features, split, evaluation_positives, inverse):
     torch.manual_seed(seed)
     np.random.seed(seed)
@@ -126,36 +149,19 @@ def train_one(args, architecture, seed, graph, features, split, evaluation_posit
                 )
             metrics = result.metrics()
             validation_history.append({"epoch": epoch, **metrics})
-            if metrics["MRR"] > best_metric:
+            if validation_improves(float(metrics["MRR"]), best_metric):
                 best_metric, best_epoch, best_validation = float(metrics["MRR"]), epoch, result
                 best_state = copy.deepcopy(model.state_dict())
     model.load_state_dict(best_state)
     return model, best_epoch, best_metric, best_validation, loss_history, validation_history
 
 
-def select_architecture(validation_mrrs: dict[str, list[float]], models) -> dict:
-    priority = [name for name in ARCHITECTURES if name in models]
-    means = {name: float(np.mean(validation_mrrs[name])) for name in priority}
-    selected = min(priority, key=lambda name: (-means[name], priority.index(name)))
-    return {
-        "selected_architecture": selected,
-        "selection_criterion": "highest arithmetic mean of per-seed validation MRR",
-        "tie_breaking": f"fixed priority order: {priority}",
-        "test_metrics_used_for_selection": False,
-        "refit_on_complete_training_pool": False,
-        "per_architecture": {
-            name: {"validation_mrr_by_seed": validation_mrrs[name], "mean_validation_mrr": means[name]}
-            for name in priority
-        },
-    }
-
-
 def run(args):
+    validate_experiment_configuration(args)
     mappings, non_target, raw_targets = load_drkg(args.data_path)
     inverse = inverse_mappings(mappings)
     num_nodes = {ntype: len(values) for ntype, values in mappings.items()}
     args.output_dir.mkdir(parents=True, exist_ok=False)
-    validation_mrrs = {model: [] for model in args.models}
     checkpoint_paths: dict[tuple[int, str], Path] = {}
     splits, evaluation_indices, per_seed_provenance = {}, {}, {}
     for seed in args.seeds:
@@ -183,7 +189,6 @@ def run(args):
             model, selected_epoch, validation_mrr, validation_result, losses, validation_history = train_one(
                 args, architecture, seed, graph, features, split, evaluation_positives, inverse
             )
-            validation_mrrs[architecture].append(validation_mrr)
             model_dir = split_dir / architecture
             model_dir.mkdir()
             checkpoint_path = model_dir / "checkpoint.pt"
@@ -242,13 +247,47 @@ def run(args):
                     )
                 }
 
-    selection = select_architecture(validation_mrrs, args.models)
-    selected = selection["selected_architecture"]
-    selection["retained_checkpoint_paths"] = [
-        checkpoint_paths[(seed, selected)].relative_to(args.output_dir).as_posix() for seed in args.seeds
-    ]
-    selection["predetermined_seeds"] = list(args.seeds)
-    write_json(args.output_dir / "architecture_selection.json", selection)
+    comparison = []
+    for seed, architecture, checkpoint_path in test_evaluation_plan(
+        checkpoint_paths, args.seeds, args.models
+    ):
+        checkpoint_id = sha256_file(checkpoint_path)
+        bundle = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+        model = Chapter6GNN(architecture, bundle["encoder_graph"].etypes, args.feature_dimension)
+        model.load_state_dict(bundle["model_state_dict"])
+        model.eval()
+        with torch.no_grad():
+            embeddings = model.encode(bundle["encoder_graph"], bundle["features"])
+            test_result = evaluate_sampled_ranking(
+                embeddings, splits[seed].test, evaluation_indices[seed],
+                seed + 30_000, args.alternatives, inverse, architecture,
+                checkpoint_id, experiment_seed=seed,
+            )
+        test_path = checkpoint_path.parent / "test_evaluation.json"
+        write_json(test_path, result_payload(test_result, checkpoint_id))
+        metrics = test_result.metrics()
+        comparison.append({
+            "architecture": architecture,
+            "seed": seed,
+            "selected_epoch": bundle["selected_epoch"],
+            "selected_validation_mrr": bundle["selected_validation_mrr"],
+            "checkpoint_sha256": checkpoint_id,
+            **{name: metrics[name] for name in ("MRR", "Hits@1", "Hits@5", "Hits@10")},
+        })
+        manifest_path = checkpoint_path.parent / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["test_evaluation_sha256"] = sha256_file(test_path)
+        manifest["test_metrics"] = metrics
+        manifest["test_results_used_for_selection"] = False
+        validate_final_manifest(manifest)
+        write_manifest(manifest_path, manifest)
+
+    comparison_payload = {
+        "evaluation_protocol_identifier": PROTOCOL_ID,
+        "test_results_used_for_checkpoint_selection": False,
+        "rows": comparison,
+    }
+    write_json(args.output_dir / "test_metrics_comparison.json", comparison_payload)
     write_json(args.output_dir / "run_manifest.json", {
         "git_commit": git_commit(Path.cwd()),
         "git_working_tree_status": git_working_tree_status(Path.cwd()),
@@ -256,30 +295,17 @@ def run(args):
         "evaluation_protocol_identifier": PROTOCOL_ID,
         "models": list(args.models),
         "predetermined_seeds": list(args.seeds),
-        "architecture_selection": selection,
+        "checkpoint_selection": {
+            "scope": "independent within each architecture",
+            "criterion": "highest validation MRR; earliest epoch wins exact ties",
+            "test_metrics_used": False,
+        },
+        "test_metrics_comparison_sha256": sha256_file(args.output_dir / "test_metrics_comparison.json"),
         "evaluation_policy": EVALUATION_POLICY,
         "training_negative_sampling_policy": TRAINING_NEGATIVE_POLICY,
         "semantic_exclusion_policy": SEMANTIC_EXCLUSION_POLICY,
         "per_seed_provenance": per_seed_provenance,
     })
-
-    for seed in args.seeds:
-        checkpoint_path = checkpoint_paths[(seed, selected)]
-        bundle = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
-        model = Chapter6GNN(selected, bundle["encoder_graph"].etypes, args.feature_dimension)
-        model.load_state_dict(bundle["model_state_dict"])
-        model.eval()
-        with torch.no_grad():
-            embeddings = model.encode(bundle["encoder_graph"], bundle["features"])
-            test_result = evaluate_sampled_ranking(
-                embeddings, splits[seed].test, evaluation_indices[seed],
-                seed + 30_000, args.alternatives, inverse, selected,
-                sha256_file(checkpoint_path), experiment_seed=seed,
-            )
-        write_json(
-            checkpoint_path.parent / "test_evaluation.json",
-            result_payload(test_result, sha256_file(checkpoint_path)),
-        )
 
 
 def parse_args(argv=None):
@@ -287,7 +313,7 @@ def parse_args(argv=None):
     parser.add_argument("--data-path", type=Path, default=Path("Input/DRKG/drkg.tsv"))
     parser.add_argument("--output-dir", type=Path, default=Path("Output/Chapter6Corrected/run_v1"))
     parser.add_argument("--models", nargs="+", choices=ARCHITECTURES, default=list(ARCHITECTURES))
-    parser.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2, 3, 4])
+    parser.add_argument("--seeds", nargs="+", type=int, default=[0])
     parser.add_argument("--epochs", type=int, default=500)
     parser.add_argument("--validate-every", type=int, default=10)
     parser.add_argument("--feature-dimension", type=int, default=100)

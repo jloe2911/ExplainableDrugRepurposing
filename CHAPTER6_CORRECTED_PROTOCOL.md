@@ -18,17 +18,17 @@ Each seed constructs one split, encoder graph, and 100-dimensional feature dicti
 
 ## Training and negative sampling
 
-The baseline retains two historical heterogeneous GNN layers, dot-product scoring, and Adam with learning rate `0.005` and weight decay `5e-4`. GCN uses `GraphConv`, GraphSAGE uses mean `SAGEConv`, and GAT uses one-head `GATConv`. Default training is 500 epochs for seeds `0 1 2 3 4`.
+The baseline retains two historical heterogeneous GNN layers, dot-product scoring, and Adam with learning rate `0.005` and weight decay `5e-4`. GCN uses `GraphConv`, GraphSAGE uses mean `SAGEConv`, and GAT uses one-head `GATConv`. The corrected replacement experiment uses exactly seed `0`, 500 epochs, and all three architectures.
 
 Each positive training pair receives five deterministically sampled corrupted-disease negatives without replacement. Diseases already paired with that compound in the **training partition only** are excluded. Validation and test labels are never consulted for training-negative generation. Sampling fails explicitly if fewer than five valid diseases remain.
 
 Training loss is checked for finiteness and saved for every epoch. Validation metrics and pair-level records are saved at every validation checkpoint.
 
-## Checkpoint and architecture selection
+## Checkpoint selection
 
 Within each architecture and seed, validation MRR is evaluated every ten epochs. The greatest validation MRR selects the checkpoint; an exact tie retains the earlier epoch. These checkpoints remain trained on the 72% training partition and are not refitted on the complete 80% pool.
 
-After all predetermined seeds finish, the architecture with the greatest arithmetic mean validation MRR is selected. Exact ties use the fixed priority `GCN`, then `GraphSAGE`, then `GAT`. `architecture_selection.json` records inputs, means, criterion, tie rule, selected architecture, retained checkpoint paths, and confirmation that test metrics were unused. Only after this report is written is the selected architecture evaluated on each seed's test set.
+GCN, GraphSAGE, and GAT are trained independently on the same seed-0 split, graph, and features. Each architecture retains its own validation-selected checkpoint. All three retained checkpoints are then evaluated on the held-out test partition; test metrics never select a checkpoint or architecture. `test_metrics_comparison.json` consolidates MRR and Hits@1/5/10 while each architecture directory retains its pair-level test ranking records.
 
 ## Evaluation
 
@@ -41,6 +41,8 @@ Rank is one plus the number of scores strictly greater than the true score; equa
 Every checkpoint stores the selected state, exact encoder graph and hash, exact feature tensors and hash, original node mappings and hash, split hashes and test membership, selected epoch/MRR, architecture, protocol identifier, semantic-exclusion policy, and validation/test excluded-edge counts.
 
 Each manifest additionally records dataset SHA256, Git commit, full porcelain working-tree status, package versions, requested epochs, optimizer/configuration, actual encoder forward/reverse counts, zero-valued validation/test leakage counts, evaluation policy, filtered training-negative policy, model-parameter hash, and checkpoint SHA256. Graph hashes include node types, node counts, canonical relation types, edge order, and endpoints.
+
+After evaluation, each manifest also records the test metrics, the test-evaluation file hash, and an explicit statement that test results were not used for selection. The run manifest hashes the consolidated comparison artifact.
 
 A run is immutable only when the recorded Git commit contains the implementation and `git_working_tree_status.clean` is true. The code does not commit or push automatically.
 
@@ -60,26 +62,17 @@ No-training real-data preflight:
 .\.venv\Scripts\python.exe -m chapter6_corrected.preflight
 ```
 
-Seed-0 500-epoch pilot (documented, not executed):
+Corrected seed-0 500-epoch experiment (documented, not executed here):
 
 ```powershell
 .\.venv\Scripts\python.exe -m chapter6_corrected.run_experiments `
   --data-path Input\DRKG\drkg.tsv `
-  --output-dir Output\Chapter6Corrected\seed0_pilot_v2 `
-  --models GCN `
+  --output-dir Output\Chapter6Corrected\seed0_all_architectures_v2 `
+  --models GCN GraphSAGE GAT `
   --seeds 0 `
   --epochs 500
 ```
 
-Final predetermined multi-seed experiment:
-
-```powershell
-.\.venv\Scripts\python.exe -m chapter6_corrected.run_experiments `
-  --data-path Input\DRKG\drkg.tsv `
-  --output-dir Output\Chapter6Corrected\run_v2 `
-  --models GCN GraphSAGE GAT `
-  --seeds 0 1 2 3 4 `
-  --epochs 500
-```
-
 Output directories must not already exist.
+
+Because this minimum corrected experiment has only one seed, its conclusions do not include multi-seed variability estimates and must not be presented as evidence of stability across random initializations or partitions.

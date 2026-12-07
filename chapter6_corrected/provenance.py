@@ -28,6 +28,9 @@ REQUIRED_MANIFEST_FIELDS = {
     "selected_validation_mrr",
     "semantic_exclusion_policy", "semantic_exclusion_counts",
 }
+REQUIRED_FINAL_MANIFEST_FIELDS = REQUIRED_MANIFEST_FIELDS | {
+    "test_evaluation_sha256", "test_metrics", "test_results_used_for_selection",
+}
 
 
 def sha256_file(path: Path) -> str:
@@ -113,6 +116,14 @@ def validate_manifest(manifest: Mapping) -> None:
     missing = REQUIRED_MANIFEST_FIELDS - set(manifest)
     if missing:
         raise ValueError(f"checkpoint manifest missing fields: {sorted(missing)}")
+
+
+def validate_final_manifest(manifest: Mapping) -> None:
+    missing = REQUIRED_FINAL_MANIFEST_FIELDS - set(manifest)
+    if missing:
+        raise ValueError(f"final checkpoint manifest missing fields: {sorted(missing)}")
+    if manifest["test_results_used_for_selection"] is not False:
+        raise ValueError("test results must not be used for checkpoint selection")
 
 
 def write_manifest(path: Path, manifest: Mapping) -> None:

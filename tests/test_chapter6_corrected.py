@@ -4,19 +4,24 @@ from pathlib import Path
 
 import torch
 
-from chapter6_corrected.evaluation import competition_rank, sample_candidate_compounds
+from chapter6_corrected.evaluation import RankingResult, competition_rank, sample_candidate_compounds
 from chapter6_corrected.explanation import CorrectedExplanationInterface, remove_query_edges
 from chapter6_corrected.graphs import build_encoder_graph, target_pair_sets
 from chapter6_corrected.models import Chapter6GNN, negative_pairs, training_positive_index
 from chapter6_corrected.protocol import (
-    FORWARD_ETYPE, GNBR_C_ETYPE, GNBR_T_ETYPE, HETIONET_CTD_ETYPE,
+    GNBR_C_ETYPE, GNBR_T_ETYPE, HETIONET_CTD_ETYPE,
     PRIMARY_CONFIGURATION, REVERSE_ETYPE, SENSITIVITY_CONFIGURATION,
     assert_encoder_graph_leakage_free, assert_semantic_leakage_free,
     graph_hash, initialize_features, node_mapping_hash, pair_hash, split_pairs,
     tensor_dict_hash, reverse_etype,
 )
-from chapter6_corrected.provenance import REQUIRED_MANIFEST_FIELDS, sha256_file, validate_manifest
-from chapter6_corrected.run_experiments import select_architecture
+from chapter6_corrected.provenance import (
+    REQUIRED_MANIFEST_FIELDS, sha256_file, validate_final_manifest, validate_manifest,
+)
+from chapter6_corrected.run_experiments import (
+    ARCHITECTURES, parse_args, test_evaluation_plan, validate_experiment_configuration,
+    validation_improves,
+)
 
 
 class CorrectedChapter6Tests(unittest.TestCase):
@@ -47,6 +52,27 @@ class CorrectedChapter6Tests(unittest.TestCase):
     def test_consistent_splits_across_models(self):
         hashes = [split_pairs(self.raw_pairs, seed=7).hashes for _ in ("GCN", "GraphSAGE", "GAT")]
         self.assertTrue(all(value == hashes[0] for value in hashes))
+
+    def test_seed_zero_only_default_configuration(self):
+        args = parse_args([])
+        self.assertEqual(args.seeds, [0])
+        self.assertEqual(tuple(args.models), ARCHITECTURES)
+        self.assertEqual(args.feature_dimension, 100)
+        self.assertEqual(args.epochs, 500)
+        self.assertEqual(args.validate_every, 10)
+        self.assertEqual(args.learning_rate, 0.005)
+        self.assertEqual(args.weight_decay, 0.0005)
+        self.assertEqual(args.alternatives, 99)
+        validate_experiment_configuration(args)
+        args.seeds = [0, 1]
+        with self.assertRaisesRegex(ValueError, "seed 0 only"):
+            validate_experiment_configuration(args)
+
+    def test_all_architectures_receive_independent_test_evaluations(self):
+        paths = {(0, architecture): Path(architecture) / "checkpoint.pt" for architecture in ARCHITECTURES}
+        plan = test_evaluation_plan(paths, [0], ARCHITECTURES)
+        self.assertEqual([architecture for _, architecture, _ in plan], list(ARCHITECTURES))
+        self.assertEqual(len({path for _, _, path in plan}), 3)
 
     def test_semantic_exclusion_is_pair_scoped_and_bidirectional(self):
         train, validation, test = self.split.train[0], self.split.validation[0], self.split.test[0]
@@ -102,13 +128,15 @@ class CorrectedChapter6Tests(unittest.TestCase):
         self.assertEqual(graph.num_edges(reverse_etype(GNBR_C_ETYPE)), 0)
         self.assertEqual(report["validation"], 2)
 
-    def test_feature_reproducibility(self):
+    def test_feature_reproducibility_and_shared_features_across_architectures(self):
         sizes = {"Compound": 3, "Disease": 2}
         first = initialize_features(sizes, 100, 11)
         second = initialize_features(sizes, 100, 11)
         different = initialize_features(sizes, 100, 12)
         self.assertEqual(tensor_dict_hash(first), tensor_dict_hash(second))
         self.assertNotEqual(tensor_dict_hash(first), tensor_dict_hash(different))
+        per_architecture = {name: tensor_dict_hash(first) for name in ARCHITECTURES}
+        self.assertEqual(len(set(per_architecture.values())), 1)
 
     def test_training_only_encoder_inference_contract(self):
         forward, reverse = target_pair_sets(self.graph)
@@ -133,6 +161,18 @@ class CorrectedChapter6Tests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "NaN or infinity"):
             competition_rank([0.8, float("nan")], 0)
 
+    def test_metric_aggregation(self):
+        metrics = RankingResult((1, 2, 6, 11), 4, 100).metrics()
+        self.assertAlmostEqual(metrics["MRR"], (1 + 1 / 2 + 1 / 6 + 1 / 11) / 4)
+        self.assertEqual(metrics["Hits@1"], 0.25)
+        self.assertEqual(metrics["Hits@5"], 0.5)
+        self.assertEqual(metrics["Hits@10"], 0.75)
+
+    def test_independent_validation_checkpoint_selection_keeps_earliest_tie(self):
+        self.assertTrue(validation_improves(0.6, 0.5))
+        self.assertFalse(validation_improves(0.6, 0.6))
+        self.assertFalse(validation_improves(0.5, 0.6))
+
     def test_training_negatives_exclude_training_positives_only(self):
         train = ((0, 0), (0, 1), (1, 2))
         index = training_positive_index(train)
@@ -151,14 +191,6 @@ class CorrectedChapter6Tests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "available negative diseases"):
             negative_pairs(train, 10, torch.Generator().manual_seed(1), k=5)
 
-    def test_architecture_selection_uses_mean_validation_and_fixed_tie_break(self):
-        report = select_architecture(
-            {"GCN": [0.5, 0.7], "GraphSAGE": [0.6, 0.6], "GAT": [0.1, 0.2]},
-            ["GCN", "GraphSAGE", "GAT"],
-        )
-        self.assertEqual(report["selected_architecture"], "GCN")
-        self.assertFalse(report["test_metrics_used_for_selection"])
-
     def test_graph_hash_includes_node_counts(self):
         smaller, _ = build_encoder_graph({}, {"Compound": 120, "Disease": 4}, self.split)
         larger, _ = build_encoder_graph({}, {"Compound": 121, "Disease": 4}, self.split)
@@ -170,6 +202,18 @@ class CorrectedChapter6Tests(unittest.TestCase):
         del manifest["git_commit"]
         with self.assertRaises(ValueError):
             validate_manifest(manifest)
+
+    def test_final_manifest_binds_test_results_without_using_them_for_selection(self):
+        manifest = {key: "value" for key in REQUIRED_MANIFEST_FIELDS}
+        manifest.update({
+            "test_evaluation_sha256": "digest",
+            "test_metrics": {"MRR": 0.5, "Hits@1": 0.25, "Hits@5": 0.75, "Hits@10": 1.0},
+            "test_results_used_for_selection": False,
+        })
+        validate_final_manifest(manifest)
+        manifest["test_results_used_for_selection"] = True
+        with self.assertRaisesRegex(ValueError, "must not"):
+            validate_final_manifest(manifest)
 
     def test_attribution_graph_removes_query_both_directions_and_preserves_features(self):
         query = self.split.train[0]

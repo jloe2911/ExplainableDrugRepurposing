@@ -223,6 +223,36 @@ Run the regression tests from the repository root:
 python -m unittest discover -s tests -v
 ```
 
+## Leakage-free Chapter 6 replacement
+
+The corrected Chapter 6 implementation is documented in
+`CHAPTER6_CORRECTED_PROTOCOL.md`. It deduplicates treatment endpoint pairs before
+the deterministic 72/8/20 split, builds the encoder from training target pairs
+only, and applies the documented semantic treatment-edge exclusions. GCN,
+GraphSAGE, and GAT share the seed-0 split, graph, and 100-dimensional features;
+each architecture selects its own checkpoint by validation MRR and receives a
+separate held-out test evaluation with 99 filtered alternatives plus the true
+compound.
+
+The minimum corrected experiment intentionally uses seed 0 only. Its output can
+replace the contaminated historical comparison, but it does not provide
+multi-seed variability estimates.
+
+After running the no-training preflight, launch the corrected experiment with:
+
+```powershell
+.\.venv\Scripts\python.exe -m chapter6_corrected.run_experiments `
+  --data-path Input\DRKG\drkg.tsv `
+  --output-dir Output\Chapter6Corrected\seed0_all_architectures_v2 `
+  --models GCN GraphSAGE GAT `
+  --seeds 0 `
+  --epochs 500
+```
+
+This command trains for 500 epochs and should be run only when the experiment is
+explicitly authorized. The output includes independently traceable checkpoints,
+pair-level rankings, per-model test metrics, and `test_metrics_comparison.json`.
+
 ## GNN performance metrics
 
 The GNN evaluation computes rank-based link prediction metrics for reporting:

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-from collections import defaultdict
-from typing import Iterable, Mapping, Sequence
+from typing import Mapping, Sequence
 
 import dgl
 import torch

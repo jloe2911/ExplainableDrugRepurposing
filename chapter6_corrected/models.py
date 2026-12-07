@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import dgl
 import dgl.function as fn
 import torch
 from dgl.nn import GATConv, GraphConv, HeteroGraphConv, SAGEConv

@@ -9,10 +9,10 @@ import torch
 from .graphs import build_encoder_graph, target_pair_sets
 from .models import Chapter6GNN
 from .protocol import (
-    FORWARD_ETYPE, GNBR_C_ETYPE, GNBR_T_ETYPE, PRIMARY_CONFIGURATION, PROTOCOL_ID,
+    FORWARD_ETYPE, GNBR_C_ETYPE, PRIMARY_CONFIGURATION, PROTOCOL_ID,
     REVERSE_ETYPE, SENSITIVITY_CONFIGURATION, SEMANTIC_EXCLUSION_POLICY,
     assert_encoder_graph_leakage_free, assert_semantic_leakage_free, canonical_pairs,
-    canonical_relation_pairs, graph_hash, initialize_features, reverse_etype,
+    canonical_relation_pairs, graph_hash, initialize_features,
     semantic_leakage_counts, tensor_dict_hash, split_pairs,
 )
 from .run_experiments import load_drkg, known_positive_index, write_json
