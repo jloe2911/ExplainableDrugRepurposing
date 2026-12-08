@@ -1,6 +1,7 @@
 """Plot vocabulary-enriched explanatory subgraphs."""
 
 from pathlib import Path
+import textwrap
 from typing import Any, Mapping
 
 import matplotlib
@@ -49,14 +50,13 @@ def _node_type(identifier: str) -> str:
 def _plot_label(identifier: str, node_names: Mapping[str, str]) -> str:
     name = node_names.get(identifier, identifier)
     symbol_names = {identifier: name}
-    return short_entity_name(identifier, symbol_names)
+    label = short_entity_name(identifier, symbol_names, limit=200)
+    return "\n".join(textwrap.wrap(label, width=28, break_long_words=False))
 
 
 def _relation_plot_label(name: str, limit: int = 26) -> str:
     label = name.split(",", 1)[0].strip()
-    if len(label) > limit:
-        label = f"{label[: limit - 1].rstrip()}…"
-    return label
+    return "\n".join(textwrap.wrap(label, width=limit, break_long_words=False))
 
 
 def _column_positions(nodes, x, height=1.8):
@@ -265,7 +265,7 @@ def plot_explanation_evidence(
             alpha=0.85,
             edge_color=RELATION_COLORS[relation_class],
             style="solid",
-            connectionstyle="arc3,rad=0.04",
+            connectionstyle="arc3,rad=0.03",
             ax=axis,
         )
     plot_labels = {node: _plot_label(node, node_names) for node in graph.nodes}
@@ -319,12 +319,25 @@ def plot_explanation_evidence(
         )
         for relation_class in relation_edge_pairs
     )
+    handles.append(
+        Line2D(
+            [0],
+            [0],
+            marker="o",
+            color="none",
+            markerfacecolor="white",
+            markeredgecolor="#B22222",
+            markeredgewidth=2.5,
+            markersize=9,
+            label="Prediction endpoints",
+        )
+    )
     if handles:
         figure.legend(
             handles=handles,
             loc="lower center",
             bbox_to_anchor=(0.5, 0.04),
-            ncol=len(handles),
+            ncol=min(4, len(handles)),
             frameon=False,
             prop={"size": 8, "weight": "bold"},
         )

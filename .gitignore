@@ -14,6 +14,11 @@ __pycache__/
 .ruff_cache/
 .coverage
 htmlcov/
+*.tmp
+*.temp
+*.bak
+*.orig
+*~
 
 # Jupyter
 .ipynb_checkpoints/
@@ -28,3 +33,7 @@ htmlcov/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Locally built release artifacts (published as release assets, not source)
+/ReproducibilityArchives/*.zip
+/ReproducibilityArchives/*.zip.verification.json
